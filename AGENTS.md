@@ -1,0 +1,6 @@
+# AWSS contributor and agent guide
+
+Version v0.1.0 | 2026-12-08 | DRAFT pending review
+Read README, docs/MASTER-BLUEPRINT.md, docs/REFERENCE-VALIDATION.md and docs/ENGINEERING-ROADMAP.md first. AWSS is specification/coordination until topology decision #2. Do not create runtime, migrations or API in this repo by assumption. AWCMS current accepted ADRs/code and registry govern technical ownership. Re-check HEAD; domain modules directly in src/modules/ of approved AWCMS template; use foundation capabilities. AWCMS-Astro public/admitted USER admin, AWCMS system of record and SYSTEM admin. No third family or AWBMS cutover.
+
+Follow 18 steps with Gate 9/15; new product implementation only after applicable Gate 9, review and issue in owner repo. Draft artifacts do not grant approval; no staging assumption, no fake test results. One issue/branch/PR, no subsequent direct main commits, no self approval. Read current owner repo checks and documentation language policy; full bun run check for AWCMS, not partial. No secret, learner data, commercial/private source references, raw logs, or unauthorized provider access. Use synthetic data and verified public sources. Report blockers explicitly. No deployment or release without authorized decision and executed evidence. See roadmap for issue dependency and tests.
