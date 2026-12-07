@@ -33,7 +33,6 @@ Source tiers: A = official source/accepted ADR or source code read; B = official
 | R21 | [UU 27/2022 PDP](https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022), [PP 71/2019 PSTE](https://peraturan.bpk.go.id/Details/122030/pp-no-71-tahun-2019) | B: legal register, role and lawful basis, data subject rights, security; PDP official metadata notes constitutional interpretation of article 53(1)(b); legal review current text and rulings. |
 | R22 | [PP 17/2025 child protection](https://peraturan.bpk.go.id/Details/316698/pp-no-17-tahun-2025), [Permenkomdigi 9/2026](https://peraturan.bpk.go.id/Details/346040/permenkomdigi-no-9-tahun-2026) | B: child protection risk profile and age-appropriate design; applicability review before service. |
 | R23 | [Permendikdasmen 1/2026 standards process](https://peraturan.bpk.go.id/Details/344196/permendikdasmen-no-1-tahun-2026), [8/2026 BOSP](https://peraturan.bpk.go.id/Details/345734/permendikdasmen-no-8-tahun-2026) | B: educational process and public-fund accountability; do not assume all schools receive BOSP. |
-
 | R24 | [AWCMS-Astro pinned](https://github.com/ahliweb/awcms-astro/tree/a197165dc0b8bfe65092d5da2e48c67559859b1c) | A: README/package and ADR-0038/0057 currently bind backend ownership to AWCMS. Adapt contract/ownership for AWBMS via review; no direct DB. |
 | R25 | [AWCMS-Lynx pinned](https://github.com/ahliweb/awcms-lynx/tree/c2932ecd1675ff5587e6f38ab251cf3e0d07a228) | A: README/package/status.md, AWCMS/One profiles only; no live backend compatibility proof; Android build not device validation. |
 | R26 | [AWCMS-One pinned](https://github.com/ahliweb/awcms-one/tree/cf1bfad6e36bae406931b09ad9dd03720819c710) | A: README/package/ADR-0024, own backend template, UI reference only for AWSS. |
@@ -47,7 +46,7 @@ Additional mappings C, require edition/clause verification: ISO/IEC 15408 evalua
 | C01 | Older local-first proposal vs AWSS operating profile | online-first proposed; validate AWBMS offline capability, ADR/BIA, no dual writer |
 | C02 | AWSS new repo vs AWBMS v1 internal admission (PD-22) | coordination/spec until #2; maintainer scope review; no derived backend |
 | C03 | Owner selects AWBMS Rust-first vs not-ready runtime | target selected; implementation/release blocked until applicable AWBMS and AWSS gates, no fallback |
-| C04 | 74 old checks vs 79 current, stale README 21 modules vs registry 40 | use pinned code/state, recheck HEAD |
+| C04 | Legacy AWCMS: 74 old checks vs 79 current, stale README 21 modules vs registry 40 | use pinned AWCMS evidence for comparison only; recheck AWBMS own gates at HEAD |
 | C05 | UX prototype and BPMN candidate vs validated UX | #3–5: process owner, real UXT, modeler/XSD, meaningful gateways |
 | C06 | feature-level trace and TC test IDs vs atomic REQ/TST | #5–6: map aliases, trace, privacy/owner, consumer, contract mocks |
 | C07 | AWSES pilot I02 not accepted; validator adoption deferred | #7 and #12; no gate claim or new CI enforcement |
@@ -59,7 +58,6 @@ Additional mappings C, require edition/clause verification: ISO/IEC 15408 evalua
 | C13 | copied benchmarks or public commercial source | independent design; verify license; no private project artifacts in public repo |
 | C14 | Gate 9 vs Gate 15 | at 9 design/test plan and approval, at 15 executed recovery/rollback/release evidence |
 | C15 | ISO references vs compliance | design mapping only; no certification/claim; legal and clause review required |
-
 | C16 | AWBMS v1 16 capabilities vs AWSS 94 | classify port/redesign/reuse/defer; no unilateral v1 expansion, missing foundation blocks slice |
 | C17 | frozen 13 + 2 content paths vs school APIs | review new contracts/consumer mocks and actual integration; no broad parity claim |
 | C18 | AWCMS-One backend bundled with template | UI reference only; Rust remains sole business backend |
