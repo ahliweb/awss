@@ -1,32 +1,32 @@
 # AWSS — AhliWeb Smart School | Master Blueprint
-Version: v0.1.0 | 2026-12-08 | DRAFT FOR REVIEW | Issue #1
+Version: v0.2.0 | 2026-12-08 | DRAFT FOR REVIEW | Issue #1
 
 ## Purpose and boundaries
 Multi-school/multi-tenant digital backbone for school, foundation, boarding school and associated services, with mobile-first accessibility, auditable processes and human accountability. Educational outcomes, operational burden, equity, resilience and affordability matter more than feature count. The 94 capability IDs below are an original public-safe index of planned scope, not approved requirements, endpoints, tables, module names or runtime status. Each requires atomic REQ and slice evidence. Historical proposals are context only; no commercial, client, or learner records are published here.
 
-AWSS currently coordinates requirements and evidence; AWCMS is the technical authority and system of record. No derived framework, independent backend, duplicate database or third family member is admitted. Domain code belongs directly in the approved AWCMS template's src/modules/ under current module admission. AWCMS owns authorization, APIs and SYSTEM admin; AWCMS-Astro owns public and admitted USER admin. A separate persona client requires explicit review; Lynx ADR-0146 is Proposed. Issue #2 resolves concrete repository topology before any code. Do not move system of record to AWBMS: independent Rust platform is not production-ready.
+AWSS coordinates requirements and evidence. Owner direction 2026-12-08: **AWBMS Rust-first sole target backend and system of record; relevant AWCMS frontend templates**. See [architecture decision](ADR-0001-RUST-BACKEND.md). AWCMS is behavioral/security/compatibility reference only, not runtime dependency or fallback. No independent business backend, dual writer or invented plugin path. School domain admission must be reviewed by AWBMS maintainers; PD-22 excludes external module developers from v1 and the 16 v1 capabilities are not the 94 AWSS features. #2 establishes code ownership and scope disposition before implementation. Astro for public and declared USER admin, Lynx for persona mobile/web, reviewed AWCMS SYSTEM-admin UI patterns; all need AWBMS contract adaptation and approval where existing ADRs bind them to AWCMS. AWCMS-One UI reference only, no embedded backend.
 
 ## Source baseline
-AWCMS [main 0fdd00a](https://github.com/ahliweb/awcms/tree/0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd), package 10.12.0, 40 base modules, 79 checks per PROJECT_STATE; architecture reports sql/001–900 (not a claim of 900 migrations). Registry, code, accepted ADRs and executable checks outrank stale prose. Read AGENTS, README, PROJECT_STATE, ARCHITECTURE, module registry, descriptor, migrations, per-module OpenAPI and AsyncAPI, checks and recent history at execution HEAD. AWBMS [bf610fa](https://github.com/ahliweb/awbms/tree/bf610fa6e4cb2495d633c243c70826f2780e0e6d): stage 3 draft, verification spikes not product readiness. [AWSES public guide](https://github.com/ahliweb/cac/blob/main/docs/programs/awses.md) v0.2.1 is educational draft, not technical authorization.
+AWBMS [main bf610fa](https://github.com/ahliweb/awbms/tree/bf610fa6e4cb2495d633c243c70826f2780e0e6d): stages 1–2 accepted, stage 3 threat/privacy draft, no product modules/HTTP/migrations/deployment; VG-01/03/04/15 PASS in register, VG-05/09/12 OPEN. Read AGENTS, blueprint, PRD, ADR-0004/0009, gate register, frozen compatibility fixtures, tests, toolchain and CI at execution HEAD. AWCMS [0fdd00a](https://github.com/ahliweb/awcms/tree/0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd) v10.12.0, 40 modules/79 checks is comparison only; not AWBMS parity proof. [Astro a197165](https://github.com/ahliweb/awcms-astro/tree/a197165dc0b8bfe65092d5da2e48c67559859b1c) v0.7.2, [Lynx c2932ec](https://github.com/ahliweb/awcms-lynx/tree/c2932ecd1675ff5587e6f38ab251cf3e0d07a228) v0.1.1, [One cf1bfad](https://github.com/ahliweb/awcms-one/tree/cf1bfad6e36bae406931b09ad9dd03720819c710) v0.23.0 are frontend/reference candidates, not verified AWBMS clients. [AWSES public guide](https://github.com/ahliweb/cac/blob/main/docs/programs/awses.md) v0.2.1 educational draft.
 
 ## Architecture
 ```mermaid
 flowchart TD
-  P[Students guardians staff] --> UI[Admitted web or persona client]
-  UI --> API[AWCMS API and access chokepoint]
-  API --> M[Reviewed domain modules]
+  P[Students guardians staff] --> UI[AWCMS Astro or Lynx or reviewed admin UI]
+  UI --> API[AWBMS Rust API and access chokepoint]
+  API --> M[Admitted Rust domain modules]
   M --> DB[PostgreSQL FORCE RLS]
   M --> O[Transactional outbox and jobs]
   O --> X[Approved provider adapters]
   M --> R[Authorized reports and projections]
   R --> UI
 ```
-Bun, Astro SSR, PostgreSQL, reviewed modular monolith. Default-deny RBAC + ABAC + FORCE RLS, non-bypass service roles, explicit tenant and organizational hierarchy, cross-tenant FK protections, owner-specific writes, audit and redaction, immutable migrations, idempotency, outbox and recovery. No external I/O inside DB transactions. Provider callbacks are untrusted until signature/semantics verified. No unrestricted reporting, export, search, job or AI paths. Use current R2/media lifecycle capability; separate local object store or LAN authority requires ADR, conflict policy and restore evidence. Online is primary; offline mode is resilience, not permission for dual writers.
+Rust 2024, Tokio, Axum/Tower, SQLx, PostgreSQL, reviewed modular monolith; opaque revocable sessions, tracing/OTLP, R2 storage port. Bun/Astro and LynxJS are frontend tools only (Lynx Node toolchain exception). Default-deny RBAC + ABAC + FORCE RLS, non-bypass service roles, explicit tenant and organizational hierarchy, cross-tenant FK protections, owner-specific writes, audit and redaction, immutable migrations, idempotency, outbox and recovery. No external I/O inside DB transactions. Provider callbacks are untrusted until signature/semantics verified. No unrestricted reporting, export, search, job or AI paths. Use current R2/media lifecycle capability; separate local object store or LAN authority requires ADR, conflict policy and restore evidence. Online-first is the proposed AWSS operating profile subject to AWBMS admission/BIA; offline is resilience, not permission for dual writers. No automatic reuse of legacy sync/storage or workflow: these require capability disposition.
 
 ## Capability catalogue (94 IDs, 21 business groups)
-All rows DRAFT; groups are not runtime module names. Reuse candidates are to be verified against actual descriptors and capability ports before admission.
+All rows DRAFT; groups are not runtime module names. The table's named foundation items are **legacy AWCMS capability references**, NOT implemented AWBMS modules or reusable imports. Each needs a verified AWBMS reuse/port/redesign/defer disposition against its v1 scope; no new Rust module without internal admission.
 
-| Group | Capabilities | Reuse candidates / new ownership | Key invariant or control |
+| Group | Capabilities | Legacy capability reference / proposed Rust ownership | Key invariant or control |
 | --- | --- | --- | --- |
 | A (6) | A01 institution; A02 admission; A03 student/guardian; A04 curriculum/class/calendar; A05 transfer/promotion/alumni; A06 import | tenant_admin, profile_identity, identity_access, form_drafts; school enrollment/curriculum new | school and legal entity scopes explicit; no cross-tenant enrollments |
 | B (6) | B01 timetable; B02 attendance/journal; B03 grades; B04 remedial; B05 report cards/graduation; B06 CBT | workflow, reporting; academic/assessment new | immutable finalized grades via correction; durable exam answers |
@@ -51,9 +51,9 @@ All rows DRAFT; groups are not runtime module names. Reuse candidates are to be 
 | U (3) | U01 AI gateway; U02 authorized RAG; U03 service agents | reuse access/audit/jobs; AI governance requires admission | authorization before retrieval/tool; masking, quotas, eval, human approval |
 
 ## Requirements and delivery phases
-W0 discovery/legal/BIA/ADR, pilot I02 as small vertical slice (synthetic), W1 foundation and A/B/D/F/G/L/R/T, W2 C/B06/K, W3 E/H/I/Q, W4 J/M/N/O/P/S, W5 U and optimization. Sequencing is proposed, not authorization. Configure PAUD/TK/RA, SD/MI, SMP/MTs, SMA/MA/SMK/MAK and boarding/foundation profiles; avoid hard-coded fees, grading, calendars or statutory authority. Test school context before shared defaults.
+W0 discovery/legal/BIA/ADR and AWBMS scope/readiness/consumer qualification, pilot I02 as small vertical slice (synthetic), W1 foundation and A/B/D/F/G/L/R/T, W2 C/B06/K, W3 E/H/I/Q, W4 J/M/N/O/P/S, W5 U and optimization. Sequencing is proposed, not authorization. Configure PAUD/TK/RA, SD/MI, SMP/MTs, SMA/MA/SMK/MAK and boarding/foundation profiles; avoid hard-coded fees, grading, calendars or statutory authority. Test school context before shared defaults.
 
-Pilot I02: one copy, one active loan; member eligibility and scope; reserve if applicable; transaction with constraint/lock; duplicate retry returns same result; return once, exception and audit; public OPAC no member identity. Candidate artifacts: REQ-I02-001, THR, DPIA, UI/UXT, TBL, PERM/RLS, ALG, API/EVT, TST. A02, E03, J04, U03 are later risk-separated slices. All tests planned, not executed.
+Pilot I02: one copy, one active loan; member eligibility and scope; reserve if applicable; transaction with constraint/lock; duplicate retry returns same result; return once, exception and audit; public OPAC no member identity. Candidate artifacts: REQ-I02-001, THR, DPIA, UI/UXT, TBL, PERM/RLS, ALG, API/EVT, TST. A02, E03, J04, U03 are later risk-separated slices. All tests planned, not executed. I02 design readiness and AWBMS foundation readiness are distinct; both required as applicable before code. Do not freeze an API based on an AWCMS endpoint; generated mock is based on the reviewed AWBMS contract.
 
 ## Sustainability and open decisions
 Outcome baseline before targets: attendance completion, report timeliness, rework time, matched payments, guardian access equity, referral completion, restore success. Prior aspirational CBT 10k concurrent, 2k sustained/6k burst/5k submit RPS and backup hourly/RPO 1h/RTO 4h must be reconciled into workload and BIA tests; not promises. Library aspirational 100k titles/300k copies; latency/throughput require test profile and hardware. 3–5 year TCO, teacher training, support, accessibility, fallback, licensing, vendor exit, retention and decommission. No causal learning improvement claims without appropriate evaluation. Legal/PJP/health/child requirements per institution, privacy review before sensitive data. See reference register and roadmap.
