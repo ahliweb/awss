@@ -1,6 +1,6 @@
 # AWSES adoption review and conditional implementation handoff plan
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #12 | Lifecycle step(s): 1, 9, 10
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #12 | Lifecycle step(s): 1, 9, 10
 Document Changeset: HND-01
 Evidence baseline: AWSS `main` at `5cadbaa`; AWBMS `main` at `31457d01ec922442cafe1fe5ba07e9eb9fd20073` (committed 2026-12-09T21:43:09Z, observed as remote HEAD on 2026-12-10); AWBMS issue `ahliweb/awbms#124` read on 2026-12-10; public AWSES guide v0.2.1 and mapping page `awses-pemetaan.md` v0.1.0 at `ahliweb/cac` `622d3158a1cf179149f883d96d9b3c14032dbdc7`, `ahliweb/cac#304` with its owner-decision comment, and `ahliweb/cac#302` and `#311` (all live reads, 2026-12-10); frontend repositories not re-read for this document.
 
@@ -77,7 +77,7 @@ Steps 10 to 12 were not started because no Gate 9 passed (issue creation, implem
 | ADP-04 | Stable trace identifiers | Namespaced IDs (`REQ-`, `TST-`, `BLK-`, `PERM-` and so on), never renumbered | All documents; roadmap | Trace gaps remain: `BLK-QB-G9-07`, `G9-QB-09` |
 | ADP-05 | `NOT_RUN` discipline | Tests, usability sessions, mocks, restore drills and load tests are recorded `NOT_RUN`; no result is claimed | I02 contract doc section 14; operational plan section 11; AWQS record | Discipline of the authors; not machine-checked |
 | ADP-06 | Independent review before merge | An independent agent review precedes each merge (`DEC-002`) | Pull request threads | The examiner shares the orchestrating process with the authors; no human examiner (`BLK-QB-G9-13`) |
-| ADP-07 | Gate records | The AWQS Gate 9 review and record state checklist results and a pending decision | AWQS review and record | Two slices (AWQS, I02), both not passed |
+| ADP-07 | Gate records | The AWQS Gate 9 review and record state checklist results; the owner decided No-Go for both (`DEC-013`) | AWQS review and record | Two slices (AWQS, I02), both not passed |
 | ADP-08 | Loop-back of findings | Step 4 and step 5 findings were returned to the I02 PRD and threat analysis | `PRG-12`, `PRG-17` | Not repeated for AWQS (`INC-QB-03`) |
 | ADP-09 | Tailoring with reasons | Conditional artefacts marked `N/A (reason)` | AWQS record, applicability matrix | Template checklist validation not evidenced (`G9-QB-08`) |
 | ADP-10 | Neutral templates | Document header, blocker register, acceptance table and "does not claim" section are used uniformly. The gate record uses a bilingual form (Indonesian field names with an English gloss) | AWQS record | No template file is stored in AWSS; whether this form matches an approved AWBMS or AWSES template is `UNVERIFIED` (`FUP-08`) |
@@ -102,8 +102,8 @@ Handoff has three independent prerequisites: the school slice Gate 9, the AWBMS 
 
 | ID | Prerequisite | Status on 2026-12-10 | Evidence |
 | --- | --- | --- | --- |
-| GST-01 | Pilot I02 slice `SLC-I02-P0` Gate 9 (issue #7) | Per the I02 Gate 9 review (#7): checklist `tidak lolos` (not passed): 3 passed, 1 not applicable, 11 failed; owner decision `PENDING` | I02 Gate 9 review and record; `BLK-I02-G9-01…12` and the blocker registers it cites |
-| GST-02 | AWQS slice `SLC-QB-P0` Gate 9 (issue #21) | Checklist result `tidak lolos` (not passed): 1 passed, 1 not applicable, 13 failed; owner decision `PENDING` | AWQS record and review; `BLK-QB-G9-01…13` |
+| GST-01 | Pilot I02 slice `SLC-I02-P0` Gate 9 (issue #7) | Per the I02 Gate 9 review (#7): checklist `tidak lolos` (not passed): 3 passed, 1 not applicable, 11 failed; owner decision No-Go (2026-12-10, `DEC-013`) | I02 Gate 9 review and record; `BLK-I02-G9-01…12` and the blocker registers it cites |
+| GST-02 | AWQS slice `SLC-QB-P0` Gate 9 (issue #21) | Checklist result `tidak lolos` (not passed): 1 passed, 1 not applicable, 13 failed; owner decision No-Go (2026-12-10, `DEC-013`) | AWQS record and review; `BLK-QB-G9-01…13` |
 | GST-03 | AWBMS platform v1 Gate 9 | `ahliweb/awbms#124` was OPEN on 2026-12-10 (last update 2026-12-09T13:21:15Z); no decision recorded | `gh issue view` on 2026-12-10; `BLK-ADM-03`; `BLK-QB-G9-11` |
 | GST-04 | AWBMS admission of school modules | Candidate path only: opened after the `#124` decision, through a post-v1 PRD delta and an AWBMS ADR; no wave promised; nothing admitted | AWBMS ADR-0022 decisions 1 to 3 at `31457d0`; `BLK-ADM-02`; `DEC-006` |
 | GST-05 | Operational readiness (#11) | Plan merged; owner review and objectives (RTO, RPO per class) not set; all verification `NOT_RUN`; no staging or UAT defined | `BLK-OPS-01…16`; `BLK-OPS-03`, `BLK-OPS-04` |
@@ -177,10 +177,10 @@ The admission document gives these verdicts, which a future frontend issue must 
 | ID | Question | Options (first is recommended) | Consequence |
 | --- | --- | --- | --- |
 | OD-HND-01 | Adopt a manifest and validator for AWSES evidence? | 1. Not now: keep manual trace and revisit after the first Gate 9 pass. 2. Adopt a small manifest and validator for AWSS documents, advisory only. 3. Adopt with CI enforcement | Option 1 matches the roadmap and this review. Option 3 needs an accepted validator and an owner decision recorded as a `DEC-` row |
-| OD-HND-02 | Who decides the Gate 9 outcome and who acts as human examiner? | 1. Repository owner decides after a human examiner reads the review. 2. Owner accepts a separate-agent review as the examination. 3. Delegate to named process owners per slice | Option 1 closes `BLK-QB-G9-13`; option 2 must be recorded as a decision |
+| OD-HND-02 | DECIDED (`DEC-016`, 2026-12-10: "Pemeriksa manusia (Disarankan)"; option 1). Who decides the Gate 9 outcome and who acts as human examiner? | 1. Repository owner decides after a human examiner reads the review. 2. Owner accepts a separate-agent review as the examination. 3. Delegate to named process owners per slice | Option 1 closes `BLK-QB-G9-13`; option 2 must be recorded as a decision |
 | OD-HND-03 | Which frontend hosts the staff screens (AWQS and I02)? | 1. Extract or reuse the AWCMS admin patterns into an AWSS-owned admin surface bound to AWBMS (admission E.3); recommended, with the AWCMS maintainers. 2. Host in the AWCMS admin shell (E.3: outside the owner direction). 3. Host in an Astro authenticated surface (E.1: BFF not built) | Unblocks `HND-I02-06` and `HND-QB-06` (`BLK-ADM-13`, `BLK-QB-011`) |
 | OD-HND-04 | Which slice goes first after AWBMS v1 Gate 9? | 1. I02 (carries the prior No-Go; fits only if the owner keeps the roadmap's pilot choice). 2. AWQS `SLC-QB-P0` (consistent with `DEC-009`, practice first). 3. Neither until the AWBMS delta names an order. Recommendation: option 3, because the AWBMS maintainers decide capacity | AWBMS maintainers decide capacity; AWSS only recommends |
-| OD-HND-05 | Who names the contract owner for the missing AWQS step 8 operations? | 1. Repository owner names a successor of issues #18 and #19. 2. AWBMS maintainers co-author | Needed for `BLK-QB-G9-01`, `BLK-QB-G9-05` |
+| OD-HND-05 | ANSWERED by issue #44 (`DEC-014`, 2026-12-10). Who names the contract owner for the missing AWQS step 8 operations? | 1. Repository owner names a successor of issues #18 and #19. 2. AWBMS maintainers co-author | Needed for `BLK-QB-G9-01`, `BLK-QB-G9-05` |
 | OD-HND-06 | Is there a decision about AWSES as a software-project standard, beyond the educational decision of `cac#304`? | 1. Owner confirms in issue #12 whether one exists and where. 2. Treat adoption as not authorised (current reading) | Resolves `ADP-01` |
 
 ### 5.2 Follow-ups (from the Gate 9 reviews and this document's reading)
@@ -241,7 +241,7 @@ Blockers introduced by this document:
 | Scope: do not copy private guidance | No private source read or cited; only public sources | Satisfied |
 | Architecture addition: AWBMS sole backend, AWCMS frontends only, no dual write, direct database or legacy runtime dependency; missing prerequisites explicit | `HNDX-04`, `HNDX-07`; sections 3 and 5.3 | Satisfied in text |
 | Steps: read existing ADR and owner repository HEAD; check existing issues; trace; review with process owner and security; report blockers; atomic PR | AWBMS HEAD `31457d0` and `#124` read; trace in section 2.2; blockers in 5.3; review with process owner and security | Review with process owner and security `PENDING` (`BLK-HND-04`, `BLK-HND-06`) |
-| Dependency #7 and #11 done or blocker validly disposed | #11 plan merged, review pending; #7 review and record merged (PR #41), result not passed, owner decision `PENDING` | Disposed as a candidate under `DEC-003`; the gate itself stays `PENDING` |
+| Dependency #7 and #11 done or blocker validly disposed | #11 plan merged, review pending; #7 review and record merged (PR #41), result not passed, owner decision No-Go (`DEC-013`) | Disposed as a candidate under `DEC-003`; the gate is repeated later with a new record |
 | Definition of Done: no claim of unperformed test or approval; no private data | Section 7 | Satisfied in text; independent review `PENDING` |
 
 ## 7. What this document does not claim
@@ -256,5 +256,6 @@ Blockers introduced by this document:
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): owner decisions recorded: `OD-HND-02` decided (`DEC-016`), `OD-HND-05` answered by issue #44 (`DEC-014`), `GST-01` and `GST-02` show the owner decision No-Go (`DEC-013`); no other change.
 - v0.2.0 (2026-12-10): independent review fixes F12-01…F12-12 (roadmap quote scope, cac#302 and #311 read, D3 wording, owner-decision options, I02 blocker range, FUP withdrawals, HNDX-03 precedence, quote marks removed); baseline main `5cadbaa`; `FUP-07` and `FUP-11` marked done.
 - v0.1.0 (2026-12-10): initial AWSES adoption review and conditional handoff plan for issue #12 (Document Changeset `HND-01`): `ADP-01…10`, `PRG-01…20`, `GST-01…05`, `HNDX-01…08`, `OD-HND-01…06`, `FUP-01…11`, `BLK-HND-01…07`.

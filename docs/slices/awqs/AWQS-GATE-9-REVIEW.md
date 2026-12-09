@@ -1,6 +1,6 @@
 # AWQS Gate 9 Readiness Review and Phased Handoff Plan (B06 CBT / C03 Question Bank)
 
-Version: v0.1.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #21 | Lifecycle step(s): 9
+Version: v0.1.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #21 | Lifecycle step(s): 9
 Document Changeset: QB-07
 Evidence baseline: AWSS `main` at `8c6b218` (read 2026-12-10); AWBMS `main` at `31457d01ec922442cafe1fe5ba07e9eb9fd20073` (committed 2026-12-09T21:43:09Z, resolved through the GitHub API on 2026-12-10; the AWQS documents themselves were written against the older AWBMS pin `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953`); AWBMS issue `ahliweb/awbms#124` and AWBMS ADR-0022 read on 2026-12-10; WCAG, OpenAPI and other external pages were not re-fetched for this review.
 
@@ -187,7 +187,7 @@ These are reported, not fixed. Each is a candidate for a correction by the ownin
 
 | ID | Where | Observation | Evidence |
 |---|---|---|---|
-| `INC-QB-01` | Format adapters section 1 and delivery contracts section 1 | Circular deferral of the authoring, import, review and form publication contract (see `G9-QB-01`) | Non-goal lines of both documents; delivery section 9.1 final paragraph |
+| `INC-QB-01` | Format adapters section 1 and delivery contracts section 1 | Circular deferral of the authoring, import, review and form publication contract (see `G9-QB-01`). Follow-up: issue #44 (DEC-014) | Non-goal lines of both documents; delivery section 9.1 final paragraph |
 | `INC-QB-02` | Psychometrics and AI, section 1, versus admission `BLK-ADM-18` | The AI governance rules "apply from the first slice", but AWBMS has no AI capability and no in-system helper path can exist; the slice therefore keeps only the lifecycle rules (`REQ-QB-PSY-001`…`003`, `007`) | Psychometrics section 1 (owner-decision paragraph); admission blocker register |
 | `INC-QB-03` | Data design header and section 1 | Cites the UX plan at v0.2.0 and baseline `1890815`; the UX plan is now v0.2.1; the data design was not revised after issues #18 and #19 asked for 20 deltas | Header lines; delivery section 16; adapters section 11.3 |
 | `INC-QB-04` | All AWQS documents | AWBMS is read at the pin `63c018a`; AWBMS `main` is now `31457d0` with ERD v0.5.1, algorithm specification v0.3.1, step 8 v0.2.0 and ADR-0020…0022. Statements such as "not at the pin" and the `VF-QB-CBT` facts need a refresh. The error-code names in AWBMS step 8 are the same set at both SHAs | `EVG-QB-14`; comparison of the upper-case code tokens of step 8 at both SHAs |
@@ -259,7 +259,7 @@ Gate 15, release readiness, **has not started** and is not required to write the
 
 ## 13. Resulting outcome and steps to rework
 
-**Checklist outcome: not passed (`tidak lolos`).** The decision-maker is the repository owner and is `PENDING`; this document records the checklist result and does not make the decision.
+**Checklist outcome: not passed (`tidak lolos`).** The decision-maker is the repository owner, who decided No-Go on 2026-12-10 (`DEC-013`); this document records the checklist result and did not make the decision.
 
 | Failed item | Specification step to return to | What the rework is |
 |---|---|---|
@@ -305,4 +305,5 @@ It does not claim that Gate 9 passed or failed: the reviewer records a checklist
 
 ## Changelog
 
+- v0.1.1 (2026-12-10): `INC-QB-01` names the follow-up issue #44 (DEC-014); the owner decided No-Go (DEC-013, [issue #21 comment](https://github.com/ahliweb/awss/issues/21#issuecomment-7569632450)); checklist result unchanged.
 - v0.1.0 (2026-12-10): initial independent Gate 9 readiness review for the AWQS slice (Changeset QB-07): slice definition `SLC-QB-P0` and `CAPSET-QB-P0-01`…`08`, applicability matrix `G9-QB-01`…`15`, evidence register `EVG-QB-01`…`20`, inconsistencies `INC-QB-01`…`08`, blockers `BLK-QB-G9-01`…`13`, dispositions `DSP-QB-01`…`09`, conditional handoff plan `HND-QB-00`…`11`. Checklist outcome: not passed.

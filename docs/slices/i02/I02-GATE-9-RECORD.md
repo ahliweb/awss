@@ -1,10 +1,10 @@
 # I02 Gate 9 record: slice SLC-I02-P0 (school library circulation: desk lend and return with refusals)
 
-Version: v0.1.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #7 | Lifecycle step(s): 9
+Version: v0.1.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #7 | Lifecycle step(s): 9
 Document Changeset: I02-06
 Evidence baseline: AWSS `main` at `ea422e2`; AWBMS `main` at `31457d01ec922442cafe1fe5ba07e9eb9fd20073` (the I02 documents themselves were written against the older AWBMS pin `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953`); the full review is `docs/slices/i02/I02-GATE-9-REVIEW.md`.
 
-This record is written to be posted as a comment on issue #7. It is the checklist result of an independent review. **It does not make the owner's decision.** The decision-maker is the repository owner and the decision is `PENDING`.
+This record is written to be posted as a comment on issue #7. It is the checklist result of an independent review. **It does not make the owner's decision.** The decision-maker is the repository owner, who decided No-Go on 2026-12-10 (DEC-013).
 
 ## Berita acara gerbang (gate record)
 
@@ -22,7 +22,7 @@ This record is written to be posted as a comment on issue #7. It is the checklis
 | Pemeriksa | Independent review agent (Claude Code, model Sonnet 5.5); no human examiner yet |
 | Penulis spesifikasi | Specification agents under the orchestrator |
 | Jenis pemeriksaan | Terpisah (agent): the reviewer is not an author; no human examiner yet |
-| Pemutus | Repository owner: PENDING |
+| Pemutus | Repository owner: No-Go (DEC-013, 2026-12-10, [issue #7 comment](https://github.com/ahliweb/awss/issues/7#issuecomment-7569631813)) |
 | Tanggal pemeriksaan | 2026-12-10 (Asia/Jakarta) |
 | Tanggal dan sesi penulisan artefak terakhir | 2026-12-10, sessions of the specification agents (pull requests #22, #30, #31, #34, #36 and #40) under the orchestrator |
 
@@ -48,7 +48,7 @@ This record is written to be posted as a comment on issue #7. It is the checklis
 
 Totals: 3 `lolos`, 1 `N/A`, 11 `gagal`.
 
-Pilot-specific roadmap items (not checklist bullets, not in the totals): process owner confirmation `PENDING`; SOP exception path drafted, walk-through `PENDING`; reviewed BPMN `PENDING`; lawful basis and retention `PENDING` (0 of 15 periods set); usability tested by users `NOT_RUN`; independent review by an agent only; authorised decision `PENDING`; the prior No-Go is unchanged.
+Pilot-specific roadmap items (not checklist bullets, not in the totals): process owner confirmation `PENDING`; SOP exception path drafted, walk-through `PENDING`; reviewed BPMN `PENDING`; lawful basis and retention `PENDING` (0 of 15 periods set); usability tested by users `NOT_RUN`; independent review by an agent only; authorised decision recorded as No-Go (DEC-013); the prior No-Go is unchanged.
 
 ## Temuan diterima sadar (findings knowingly accepted)
 
@@ -67,11 +67,12 @@ tidak ada (none)
 
 ## Keputusan (decision)
 
-- Keputusan: checklist result `tidak lolos` (not passed). The decision of the gate belongs to the repository owner and is `PENDING`; this record does not make that decision, approves nothing and authorises no implementation, issue creation or admission.
+- Keputusan: checklist result `tidak lolos` (not passed). The owner decided No-Go on 2026-12-10 (DEC-013, [issue #7 comment](https://github.com/ahliweb/awss/issues/7#issuecomment-7569631813)) for slice SLC-I02-P0 at AWSS main ea422e2, matching this result; this record itself does not make that decision, approves nothing and authorises no implementation, issue creation or admission. Gate 9 is repeated later with a new record at a new commit.
 - Alasan (reason): the traces, permissions, events and screen-to-operation mapping that were queried agree with each other except for the gaps listed in `G9-I02-01`, but the evidence the gate requires from people does not exist: no process owner, no usability session, no approved retention or lawful basis, no security or accessibility review. The mock is not generated, there is no test strategy or agreed Definition of Done, and the AWBMS platform Gate 9 (`ahliweb/awbms#124`) is undecided, so no admission path is open.
 - Langkah yang kembali dikerjakan (steps returned for rework): step 4 (prototype, usability sessions, WCAG 2.2 AA review), steps 2 and 7 (process-owner confirmation of SOPs and process models, parent columns on requirements and oracles), steps 3 and 5 (retention periods, data-subject path for staff-reference tables, security review and second pass covering the contract), step 8 (mock home and tool, generated mock, consumer cases), the test strategy, synthetic data plan and issue-level Definition of Done; on the AWBMS side, the v1 Gate 9 decision. The gate is repeated with a new record at a new commit.
 - Gate 15 (release readiness) has not started and is recorded separately.
 
 ## Changelog
 
+- v0.1.1 (2026-12-10): record the owner decision No-Go (DEC-013) in the decision section and the Pemutus row; checklist result unchanged.
 - v0.1.0 (2026-12-10): initial gate record for issue #7 (Changeset I02-06): checklist result not passed; owner decision pending.

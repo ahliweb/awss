@@ -1,6 +1,6 @@
 # I02 School Library Circulation and Membership: API Contract Candidate, Consumer Cases and Mock Plan
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #6 | Lifecycle step(s): 8
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #6 | Lifecycle step(s): 8
 
 Document Changeset: I02-05
 
@@ -42,7 +42,7 @@ Every row is a proposal. "AWBMS" means the draft at `63c018a`.
 | CD-I02-API-04 | Paths are `/api/v1/library/...` for staff and `/api/v1/public/library/...` for the anonymous OPAC. They are proposals, not allocations. | AWBMS path style |
 | CD-I02-API-05 | Member and copy codes travel in a request body, never in a URL; ids in paths are opaque UUIDs. Lookups that carry a code are therefore `POST`. | `DR-I02-11`, `THR-I02-020` |
 | CD-I02-API-06 | Idempotency follows AWBMS: header `Idempotency-Key` (1 to 128 characters of `[A-Za-z0-9_:.-]`), 24 hours, only 2xx outcomes stored and replayed, `Idempotent-Replayed: true` on a replay. | `REQ-I02-005`, `006`, `067`; EV-I02-API-01 section 5.1 |
-| CD-I02-API-07 | A return or lost request names the copy in the path and, in `expectedLoanId`, the active loan the screen saw (`null` when none). Another or no active loan is refused `NO_ACTIVE_LOAN` and recorded. Candidate shape for `OQ-I02-18` option 1b, flagged for the owner (section 7, `OQ-I02-API-01`). | `REQ-I02-017`, `030`, `068`; PRD `OQ-I02-18` |
+| CD-I02-API-07 | A return or lost request names the copy in the path and, in `expectedLoanId`, the active loan the screen saw (`null` when none). Another or no active loan is refused `NO_ACTIVE_LOAN` and recorded. Option 1b of `OQ-I02-18`, decided by the owner (`DEC-015`, section 7); not frozen. | `REQ-I02-017`, `030`, `068`; PRD `OQ-I02-18` |
 | CD-I02-API-08 | Operations are `complete` (every status with examples) or `outline` (path, actor, permission, idempotency, trace, request schema, one request and one success example, and the generic refusal response `OutlineError`; no per-status refusals). Outline is used where step 4 has no screen. | AWBMS `x-awbms-status` practice |
 | CD-I02-API-09 | Staff operations have no browser origin: only the consumer server (broker) calls them. Only the OPAC operation is called from a browser. | AWBMS ADR-0016, `CO-17` |
 | CD-I02-API-10 | No operation records damage outside a return, exports member data, reads the audit or returns a borrower with a copy. | `REQ-I02-020`, `048`, `054`; `OPR-I02-03` |
@@ -232,7 +232,7 @@ The key is an opaque random value and holds no member or copy code (`REQ-I02-050
 | 3 | No change; the desk confirms the member | No contract cost; relies on human attention at the point where a wrong close is silent |
 | 4 | Wait for AWBMS to lengthen the key period (PRD option 3) | Needs an AWBMS change and stores keys longer; does not remove the risk after any finite period |
 
-This is a CANDIDATE, not a decision. The PRD says the shape is "decided in #6 and #5"; only the owner can decide it. If the owner chooses option 1, `API-I02-004`, `005` and `012`, `ALG-I02-003`, `004`, `010`, `TST-I02-API-012` to `014`, `041` and `CO-I02-08` change; the data design carries the matching 1b candidate in v0.2.2 (section 15).
+Decided by the owner on 2026-12-10 (`DEC-015`, [issue #6 comment](https://github.com/ahliweb/awss/issues/6#issuecomment-7569632980)): option 1b. The contract remains a candidate and is not frozen. The PRD says the shape is "decided in #6 and #5". Had the owner chosen option 1, `API-I02-004`, `005` and `012`, `ALG-I02-003`, `004`, `010`, `TST-I02-API-012` to `014`, `041` and `CO-I02-08` change; the data design carries the matching 1b candidate in v0.2.2 (section 15).
 
 ```mermaid
 sequenceDiagram
@@ -551,7 +551,7 @@ Recommended option first. None is decided here.
 
 | ID | Question | Options | Consequence |
 | --- | --- | --- | --- |
-| OQ-I02-API-01 | Which shape stops a stale return (`OQ-I02-18`) without losing the refusal of a return for a copy with no active loan? | 1b. Copy in the path, `expectedLoanId` in the body (candidate, section 7). 1. Loan id in the path. 2. Copy version. 3. Desk confirmation only. 4. Longer AWBMS key period | 1b changes `API-I02-004`, `005`, `012` and `ALG-I02-003`, `004`, `010`; 1 makes `REQ-I02-017` and `030` client-only; 2 and 3 are weaker; 4 needs AWBMS |
+| OQ-I02-API-01 | Which shape stops a stale return (`OQ-I02-18`) without losing the refusal of a return for a copy with no active loan? | DECIDED by `DEC-015` (2026-12-10): 1b. Copy in the path, `expectedLoanId` in the body (section 7). Not chosen: 1. Loan id in the path. 2. Copy version. 3. Desk confirmation only. 4. Longer AWBMS key period | 1b changes `API-I02-004`, `005`, `012` and `ALG-I02-003`, `004`, `010`; 1 makes `REQ-I02-017` and `030` client-only; 2 and 3 are weaker; 4 needs AWBMS |
 | OQ-I02-API-02 | Where does the local reason code travel? | 1. `error.details.reason` with an existing AWBMS code (candidate). 2. New AWBMS codes. 3. Message text only | Option 1 needs no AWBMS change; 2 needs AWBMS to add codes; 3 breaks stable codes (`REQ-I02-007`) |
 | OQ-I02-API-03 | How do lookups carry codes? | 1. `POST` with the code in the body (candidate). 2. `GET` with the code in the query | Option 2 puts member codes in logs and caches (`DR-I02-11`) |
 | OQ-I02-API-04 | How is the public response cached? | 1. `no-store` until the freshness bound is set (candidate). 2. Short public cache within the bound. 3. Edge purge from events | Option 1 is safe and slower under load; 2 and 3 need the bound and an AWBMS decision |
@@ -610,6 +610,7 @@ It does not claim that any operation, path, schema, error code or event is decid
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): `OQ-I02-API-01` decided by the owner (`DEC-015`, option 1b); `CD-I02-API-07` and section 7 aligned; no change to the operations or the OpenAPI file, which stays a not-frozen candidate.
 - v0.2.0 (2026-12-10): independent review fixes `F6-01` to `F6-17` (Document Changeset `I02-05`): return and lost take the copy in the path and `expectedLoanId` in the body (`OQ-I02-18` option 1b, so that `REQ-I02-017` and `030` keep a service refusal), new `TST-I02-API-041`; public refusals carry the CORS headers and expose `Retry-After`, per-operation `servers`; contract moved to `docs/slices/i02/contracts/` with the committed check script `check_i02_circulation_contract.py` (checks `SPC-I02-00` to `18` and a self-test); the in-memory replay is no longer claimed; the file shrinks by a root idempotency profile, root permission keys and sets, compact `x-trace`, one-line leaf mappings and thin outline operations; `any` and `any-held` permission modes declared as an extension (`CD-I02-API-12`); closed event envelope with per-event payloads; closed `ErrorDetails` with `retryAfterSeconds`; `maxLength` on request strings; `expectedSettingsVersion`; stale statements of the data design and the UX document fixed (data design and UX document v0.2.2); the internal tool name removed; baseline re-pinned to main `8c6b218`.
 - v0.1.0 (2026-12-10): First candidate API contract, consumer cases and mock plan for pilot I02 (Document Changeset `I02-05`, issue #6): operations `API-I02-001` to `021`, events `EVT-I02-001` to `004`, consumer obligations `CO-I02-01` to `13`, consumer cases `CC-I02-001` to `018` (`NOT_RUN`), rate-limit classes `RLC-I02-01` to `03`, contract tests `TST-I02-API-001` to `040` (`NOT_RUN`), conventions `CD-I02-API-01` to `11`, evidence `EV-I02-API-01` to `07`, executed specification checks `EC-I02-API-01` to `07`, questions `OQ-I02-API-01` to `10`, blockers `BLK-I02-API-01` to `13`; the candidate OpenAPI file; alignment edits to the data design (v0.2.1) and the UX document (v0.2.1). Not merged; superseded by v0.2.0.
 

@@ -1,6 +1,6 @@
 # I02 Gate 9 Readiness Review and Phased Handoff Plan (School Library Circulation and Membership)
 
-Version: v0.1.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #7 | Lifecycle step(s): 9
+Version: v0.1.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #7 | Lifecycle step(s): 9
 Document Changeset: I02-06
 Evidence baseline: AWSS `main` at `ea422e2` (read 2026-12-10); AWBMS `main` at `31457d01ec922442cafe1fe5ba07e9eb9fd20073` (committed 2026-12-09T21:43:09Z, resolved through the GitHub API on 2026-12-10; the I02 documents themselves were written against the older AWBMS pin `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953`); AWBMS issue `ahliweb/awbms#124`, `docs/architecture/gates.json` and AWBMS ADR-0022 read on 2026-12-10 through the GitHub API; WCAG, OpenAPI and other external pages were not re-fetched for this review.
 
@@ -353,7 +353,7 @@ Gate 15, release readiness, **has not started** and is not required to write the
 
 ## 12. Resulting outcome and steps to rework
 
-**Checklist outcome: not passed (`tidak lolos`).** The decision-maker is the repository owner and is `PENDING`; this document records the checklist result and does not make the decision.
+**Checklist outcome: not passed (`tidak lolos`).** The decision-maker is the repository owner, who decided No-Go on 2026-12-10 (`DEC-013`); this document records the checklist result and did not make the decision.
 
 | Failed item | Specification step to return to | What the rework is |
 |---|---|---|
@@ -374,17 +374,17 @@ The gate is repeated with a new record at a new commit once the rework is merged
 | Clause | Status | How and with what evidence |
 |---|---|---|
 | Given UXT, retention or approval incomplete, then No-Go | Satisfied as a report | Sections 6, 9, 12: `G9-I02-03` (0 of 22 tasks run), `G9-I02-05` (0 retention periods), `RMI-I02-01`, `05` (`PENDING`); result 3 `lolos`, 1 `N/A`, 11 `gagal`; the report is not a permission to implement |
-| Given all evidence present, then submit the Gate 9 decision, not self-approve | Satisfied as a conditional | Not the case today; the record names the repository owner as decision-maker, `PENDING`, and the reviewer approves nothing |
+| Given all evidence present, then submit the Gate 9 decision, not self-approve | Satisfied as a conditional | Not the case today; the record names the repository owner as decision-maker; the owner decided No-Go on 2026-12-10 (DEC-013, [issue #7 comment](https://github.com/ahliweb/awss/issues/7#issuecomment-7569631813)), and the reviewer approves nothing |
 | Only after a pass create implementation issues at the owner repository | Satisfied as a conditional plan | Section 10 lists 13 proposed issues and states that none is created; preconditions named |
 | Architecture addition: AWBMS the sole target backend; frontend uses relevant approved AWCMS components only; no dual write, direct database access or legacy runtime dependency; missing upstream prerequisites explicit blockers | Satisfied in text; review `PENDING` | The contract and data design state the boundary (`CD-I02-API-01`, `09`; `ALG-I02-010`); checks `SPC-I02-11`, `12`; blockers `BLK-I02-G9-01`, `03`, `07`, `08` |
-| Scope: independent review of prerequisites 1 to 8; record of the authorised decision, digest, applicability and blockers | Satisfied as a report | Sections 4, 5 (digests), 6, 9; decision `PENDING` |
+| Scope: independent review of prerequisites 1 to 8; record of the authorised decision, digest, applicability and blockers | Satisfied as a report | Sections 4, 5 (digests), 6, 9; owner decision No-Go (2026-12-10, DEC-013) |
 | Scope: review admission; recovery test plan only as a plan at Gate 9 | Satisfied | `G9-I02-15`, section 6.4; recovery appears as requirement `REQ-I02-052`, `ALG-I02-014` and oracle `TST-I02-DM-026`; execution belongs to Gate 15 (section 11) |
 | Steps: read the ADRs and the owner repository head; check existing issues | Satisfied | AWBMS `31457d0`, `#124`, `#63`, `#101`, `#135`, `#98`, `#136`, ADR-0022 read through the API; AWSS issues #2 to #7 states read |
 | Steps: review with process owner and security | `PENDING` | `BLK-I02-G9-02`, `06` |
 | DoD: evidence and source versions recorded | Satisfied for this document | Header baseline; sections 5 and 16 |
 | DoD: applicable checks pass | See pull request | Contract checker re-run exit 0 (`EVG-I02-06`); the documentation checker result is reported on the pull request |
 | DoD: human review per authority | `PENDING` | `BLK-I02-G9-12` |
-| DoD: one issue, branch, pull request | Open | Branch `docs/7-i02-gate-9-review`; independent review of this document is `PENDING`; issue #7 stays open (`DEC-003`) |
+| DoD: one issue, branch, pull request | Open | Branch `docs/7-i02-gate-9-review`; independent review recorded in PR #41; issue #7 closed after the owner's No-Go (`DEC-013`) |
 | DoD: no claim of testing, approval, certification or release without evidence; synthetic data only | Satisfied for this document | Only one re-run of the contract checker and the coverage queries are marked executed; everything else is `NOT_RUN`, `PENDING` or `DEFERRED` |
 | Dependency: #6 done or its blockers validly dispositioned | Partly | The #6 documents are on `main` and issue #6 stays open (`DEC-003`); its blockers `BLK-I02-API-01`…`13` are carried into section 9 |
 
@@ -404,4 +404,5 @@ It does not claim that Gate 9 passed or failed: the reviewer records a checklist
 
 ## Changelog
 
+- v0.1.1 (2026-12-10): acceptance-criteria rows updated for the owner decision No-Go (DEC-013); checklist result unchanged.
 - v0.1.0 (2026-12-10): initial independent Gate 9 readiness review for the I02 slice (Changeset I02-06): slice definition `SLC-I02-P0` with `CAPSET-I02-P0-01`…`06`, prerequisites `PRE-I02-01`…`05`, exclusions `OUT-I02-01`…`04`, applicability matrix `G9-I02-01`…`15`, evidence register `EVG-I02-01`…`18` with digests, pilot-specific roadmap items `RMI-I02-01`…`14`, second-pass observations `SPO-I02-01`…`07`, inconsistencies `INC-I02-01`…`07`, blockers `BLK-I02-G9-01`…`12`, conditional handoff plan `HND-I02-00`…`12`. Checklist outcome: not passed.

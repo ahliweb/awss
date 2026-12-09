@@ -1,6 +1,6 @@
 # I02 School Library Circulation and Membership: Data Model, Access Model and Algorithms
 
-Version: v0.2.3 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #5 | Lifecycle step(s): 5, 6, 7
+Version: v0.2.4 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #5 | Lifecycle step(s): 5, 6, 7
 
 Document Changeset: I02-04
 
@@ -583,7 +583,7 @@ Lock order `LO-1` is copy then membership in every algorithm that takes both; re
 
 #### ALG-I02-003 Return
 
-**Permission.** `PERM-I02-002`. **Fingerprint.** copy id, expected loan id, condition (`lendable` or `damaged`), entry mode. The request names the copy and the loan the screen saw (`expected_loan_id`, `NULL` when the copy lookup showed none): `CANDIDATE`, option 1b of `OQ-I02-18`, recommended in the contract document I02-05.
+**Permission.** `PERM-I02-002`. **Fingerprint.** copy id, expected loan id, condition (`lendable` or `damaged`), entry mode. The request names the copy and the loan the screen saw (`expected_loan_id`, `NULL` when the copy lookup showed none): Option 1b of `OQ-I02-18`: decided (`DEC-015`), still a candidate design, not frozen.
 
 ```text
 1  circulation_tx steps up to the copy lock                               # no membership lock, no membership read (INV-I02-012)
@@ -716,7 +716,7 @@ The diagram shows that the second desk waits for the copy lock, then sees the co
 | `FM-I02-12` | Wrong or missing school time zone, clock skew | Due and overdue off by a day; time zone `NOT NULL`; fake-clock tests | 002, 007 |
 | `FM-I02-13` | Revocation during a lock wait | Request authorized before the wait completes within `PRM-I02-04`; later requests denied | 011 |
 | `FM-I02-14` | Late entries made in the wrong order | The later loan is refused `COPY_ON_LOAN`; staff enter the earlier return first | 010 |
-| `FM-I02-15` | Return repeated after the 24-hour key expired | `NO_ACTIVE_LOAN`, also when the copy was lent again meanwhile because the request expects the closed loan (`OQ-I02-18` option 1b, candidate); staff check the member's active loans (`OQ-I02-07`) | 003, 008 |
+| `FM-I02-15` | Return repeated after the 24-hour key expired | `NO_ACTIVE_LOAN`, also when the copy was lent again meanwhile because the request expects the closed loan (`OQ-I02-18` option 1b, decided by `DEC-015`, still a candidate design not frozen); staff check the member's active loans (`OQ-I02-07`) | 003, 008 |
 | `FM-I02-16` | A refused request is retried | Evaluated again; the key row of a refusal does not exist; the outcome may differ | 008 |
 | `FM-I02-17` | A row lock or a retention statement returns no row because an `UPDATE` or `SELECT` policy is missing | Treated as a configuration defect with an alert, never reported as `NOT_FOUND`; caught by `TST-I02-DM-038` and `036` | 001, 014 |
 
@@ -902,6 +902,7 @@ It does not claim that any process owner, school, librarian, security reviewer, 
 
 ## Changelog
 
+- v0.2.4 (2026-12-10): option 1b of `OQ-I02-18` marked decided (`DEC-015`), still a candidate design not frozen; no change of design intent.
 - v0.2.3 (2026-12-10): consistency sweep 2026-12-10: references to the threat analysis v0.4.0 retention rows `RET-I02-12` (membership) and `RET-I02-13` (copy status history) replace the "gap" statements for `TBL-I02-004` and `007` (section 3.3, column tables, access row, `F5-R01`, `BLK-I02-DM-02`); periods remain unset; no design change.
 - v0.2.2 (2026-12-10): independent review fixes of the contract changeset `I02-05` (issue #6, finding `F6-01`, `F6-13`): the return and lost requests name the copy and the expected loan (`expected_loan_id`, `NULL` when none) instead of the loan alone, so that a return for a copy with no active loan is still refused and recorded (`REQ-I02-017`, `030`) and a stale repeat cannot close a later loan (`ALG-I02-003`, `004`, `010`, `FM-I02-15`, `TST-I02-DM-045`, data need `02`); stale statements corrected (baseline versions, `REQ-I02-001` to `069`, `TST-I02-001` to `069`).
 - v0.2.1 (2026-12-10): alignment edits from the contract changeset `I02-05` (issue #6), no change of design intent: `RSN-I02-16` added to the `refusal_records.reason_code` `CHECK` and to `ALG-I02-009` (recording of refused copy status changes, finding returned by PRD v0.4.0 section 17.1); `ALG-I02-005` and `006` refuse with `RSN-I02-16`; stale statements about the missing refusal code corrected (`BLK-I02-DM-04`, `OQ-I02-DM-06`); the return and lost requests name the loan they close, as a candidate for `OQ-I02-18` option 1 (`ALG-I02-003`, `004`, `010`, `FM-I02-15`, data need `02`), with the new oracle `TST-I02-DM-045` (`NOT_RUN`).
