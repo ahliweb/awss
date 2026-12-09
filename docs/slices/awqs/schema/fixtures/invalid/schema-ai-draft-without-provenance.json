@@ -1,0 +1,62 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-mat-004",
+  "version": 1,
+  "type": "single_choice",
+  "language": "id-ID",
+  "status": "in_review",
+  "eligible_purposes": [
+    "practice",
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "Matematika",
+    "grade": 6,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-01"
+      }
+    ]
+  },
+  "cognitive_level": "C2",
+  "difficulty_estimate": "medium",
+  "stem": {
+    "format": "plain",
+    "text": "Berapakah hasil 7 ditambah 8?"
+  },
+  "options": [
+    {
+      "id": "a1",
+      "text": "14"
+    },
+    {
+      "id": "a2",
+      "text": "15"
+    },
+    {
+      "id": "a3",
+      "text": "16"
+    },
+    {
+      "id": "a4",
+      "text": "Tidak dapat ditentukan",
+      "anchored": true
+    }
+  ],
+  "shuffle_options": true,
+  "scoring": {
+    "correct_option_ids": [
+      "a2"
+    ],
+    "max_points": 1,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "explanation": "7 ditambah 8 sama dengan 15.",
+  "source": {
+    "kind": "ai_draft",
+    "rights_status": "review_pending",
+    "note": "Draft hasil model, belum ditelaah manusia."
+  }
+}

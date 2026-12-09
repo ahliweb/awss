@@ -1,0 +1,66 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-mat-007",
+  "version": 1,
+  "type": "multiple_choice",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "practice"
+  ],
+  "curriculum": {
+    "subject": "Matematika",
+    "grade": 6,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-01"
+      }
+    ]
+  },
+  "cognitive_level": "C1",
+  "difficulty_estimate": "easy",
+  "stem": {
+    "format": "plain",
+    "text": "Pilih semua bilangan genap."
+  },
+  "options": [
+    {
+      "id": "o1",
+      "text": "2"
+    },
+    {
+      "id": "o2",
+      "text": "5"
+    },
+    {
+      "id": "o3",
+      "text": "8"
+    },
+    {
+      "id": "o4",
+      "text": "10"
+    },
+    {
+      "id": "o5",
+      "text": "13"
+    }
+  ],
+  "shuffle_options": false,
+  "scoring": {
+    "mode": "partial",
+    "correct_option_ids": [
+      "o1",
+      "o3",
+      "o4"
+    ],
+    "max_points": 3,
+    "unanswered_points": 0,
+    "wrong_penalty_fraction": 1.5
+  },
+  "explanation": "Bilangan genap habis dibagi 2: 2, 8 dan 10.",
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}

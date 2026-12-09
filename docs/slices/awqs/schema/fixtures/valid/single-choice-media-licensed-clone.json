@@ -1,0 +1,66 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-mat-005",
+  "version": 1,
+  "type": "single_choice",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "practice"
+  ],
+  "curriculum": {
+    "subject": "Matematika",
+    "grade": 3,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-02"
+      }
+    ]
+  },
+  "cognitive_level": "C1",
+  "stem": {
+    "format": "plain",
+    "text": "Bangun datar pada gambar memiliki tiga sisi. Apa namanya?"
+  },
+  "media": [
+    {
+      "media_id": "media-demo-001",
+      "kind": "image",
+      "alt_text": "Gambar sebuah segitiga berwarna biru"
+    }
+  ],
+  "options": [
+    {
+      "id": "s1",
+      "text": "Lingkaran"
+    },
+    {
+      "id": "s2",
+      "text": "Persegi"
+    },
+    {
+      "id": "s3",
+      "text": "Segitiga"
+    },
+    {
+      "id": "s4",
+      "text": "Jajar genjang"
+    }
+  ],
+  "shuffle_options": true,
+  "scoring": {
+    "correct_option_ids": [
+      "s3"
+    ],
+    "max_points": 1,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "source": {
+    "kind": "licensed_clone",
+    "rights_status": "third_party_licensed",
+    "license_ref": "LIC-DEMO-001",
+    "note": "Salinan berlisensi fiktif untuk contoh."
+  }
+}

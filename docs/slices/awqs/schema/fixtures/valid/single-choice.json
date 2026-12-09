@@ -1,0 +1,60 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-mat-001",
+  "version": 1,
+  "type": "single_choice",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "practice",
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "Matematika",
+    "grade": 6,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-01"
+      }
+    ]
+  },
+  "cognitive_level": "C2",
+  "difficulty_estimate": "easy",
+  "stem": {
+    "format": "plain",
+    "text": "Berapakah hasil 12 dikalikan 5?"
+  },
+  "options": [
+    {
+      "id": "o1",
+      "text": "50"
+    },
+    {
+      "id": "o2",
+      "text": "55"
+    },
+    {
+      "id": "o3",
+      "text": "60"
+    },
+    {
+      "id": "o4",
+      "text": "65"
+    }
+  ],
+  "shuffle_options": false,
+  "scoring": {
+    "correct_option_ids": [
+      "o3"
+    ],
+    "max_points": 1,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "explanation": "12 dikalikan 5 sama dengan 60.",
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}
