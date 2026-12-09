@@ -1,6 +1,6 @@
 # I02 School Library Circulation and Membership: Data Model, Access Model and Algorithms
 
-Version: v0.2.2 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #5 | Lifecycle step(s): 5, 6, 7
+Version: v0.2.3 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #5 | Lifecycle step(s): 5, 6, 7
 
 Document Changeset: I02-04
 
@@ -18,7 +18,7 @@ Evidence baseline: AWSS main `83f7942` (v0.2.2 aligned at `8c6b218`: PRD v0.4.0,
 
 **Relationships.** Upstream: [PRD](I02-DISCOVERY-PRD.md) (`REQ-I02-001` to `069`, `PAR-I02-`, `RSN-I02-`, SOP and process models), [threat and privacy analysis](I02-THREAT-PRIVACY.md) (`DPI-`, `RET-`, `ACC-`, `OPR-`, `AUD-`, `THR-`), [UX document](I02-UX-PROTOTYPE-UXT.md) (`DN-I02-01` to `18`), [admission evidence](../../admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md), [ADR-0002](../../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md). Downstream: issue #6 (contracts consume the permissions, refusal codes and data needs), issue #7 (Gate 9). This document follows the AWBMS conventions at `63c018a` (composite tenant keys, five classification levels, retention classes, forced row-level security, append-only audit, one owning module per table, idempotency records, outbox) by reference and does not redefine them.
 
-**Notation.** Classification `Cl` uses the AWBMS codes: `P` Public, `I` Internal, `C` Confidential, `R` Restricted-personal, `S` Secret-credential (no `S` column exists here). PII flag: `N` no, `Y` personal data, `Y*` personal data that is specific data when the member is a child (UU 27/2022 Art. 4(2)(e), as read in the threat document). `Ret` names the candidate retention class of the threat document: `01` to `11` stand for `RET-I02-01` to `11`, `reference` means reference data that lives with the tenant, `rebuilt` means a derived copy, `gap` means no `RET-I02` row exists, `n/a` means no personal data; every period is `(set by owner; not yet set)`. Actor letters follow the AWBMS matrix: `H` human staff principal, `A` anonymous caller resolved to a tenant by verified host, `W` worker (one tenant at a time), `O` operator, `IM` importer.
+**Notation.** Classification `Cl` uses the AWBMS codes: `P` Public, `I` Internal, `C` Confidential, `R` Restricted-personal, `S` Secret-credential (no `S` column exists here). PII flag: `N` no, `Y` personal data, `Y*` personal data that is specific data when the member is a child (UU 27/2022 Art. 4(2)(e), as read in the threat document). `Ret` names the candidate retention class of the threat document: `01` to `15` stand for `RET-I02-01` to `15`, `reference` means reference data that lives with the tenant, `rebuilt` means a derived copy, `gap` means no `RET-I02` row exists (none remains since the threat analysis v0.4.0), `n/a` means no personal data; every period is `(set by owner; not yet set)`. Actor letters follow the AWBMS matrix: `H` human staff principal, `A` anonymous caller resolved to a tenant by verified host, `W` worker (one tenant at a time), `O` operator, `IM` importer.
 
 ## 2. Evidence and external references
 
@@ -139,10 +139,10 @@ The diagram shows the relationships among the circulation tables; every referenc
 | `TBL-I02-001` | `library_settings` | `library_circulation` | One row per school: lookup switches, time zone, closed-loan retention override (`PAR-I02-09`) | Reference data, lives with the tenant | no |
 | `TBL-I02-002` | `member_categories` | `library_circulation` | Member categories with loan period, limit, overdue threshold (`PAR-I02-01` to `04`) | Reference data | no |
 | `TBL-I02-003` | `reason_codes` | `library_circulation` | Coded lists for override, late entry, restore or found (`PAR-I02-07`, `08`, `11`) | Reference data | no |
-| `TBL-I02-004` | `memberships` | `library_circulation` | One membership per person per school: opaque member reference, card code, category, status, validity | Gap: no `RET-I02` row (`BLK-I02-DM-02`) | by row |
+| `TBL-I02-004` | `memberships` | `library_circulation` | One membership per person per school: opaque member reference, card code, category, status, validity | `RET-I02-12`; period `(set by owner; not yet set)` (`BLK-I02-DM-02`) | by row |
 | `TBL-I02-005` | `circulation_copies` | `library_circulation` | Circulation state of one physical copy: code, title reference, status, version | Lives while the copy exists; no personal data | no |
 | `TBL-I02-006` | `loans` | `library_circulation` | One row per loan with state, dates, outcome, closure facts (the return outcome is part of the row) | `RET-I02-01`, `02`, `03`, `05`; periods `(set by owner; not yet set)` | by row |
-| `TBL-I02-007` | `copy_status_history` | `library_circulation` | Append-only record of each copy status change; it has no `purge_after` until a `RET-I02` row exists | Gap: no `RET-I02` row (`BLK-I02-DM-02`) | by row |
+| `TBL-I02-007` | `copy_status_history` | `library_circulation` | Append-only record of each copy status change; it has no `purge_after` until the period of `RET-I02-13` is set | `RET-I02-13`; period `(set by owner; not yet set)` (`BLK-I02-DM-02`) | by row |
 | `TBL-I02-008` | `refusal_records` | `library_circulation` | Refused staff requests: reason code, operation, opaque references | `RET-I02-04` | by row |
 | `TBL-I02-009` | `lookup_records` | `library_circulation` | Lookups without a card: actor, time, key type; never the key value | `RET-I02-11` | by row |
 | `TBL-I02-010` | `opac_availability` | `library_circulation` | Public projection per title: availability flag, count, projection time | Derived, rebuilt; no personal data | no |
@@ -211,14 +211,14 @@ Every table carries the AWBMS standard columns: `tenant_id uuid NOT NULL` (first
 
 | Column | Type | Null, default and checks | Cl | PII | Ret |
 | --- | --- | --- | --- | --- | --- |
-| `member_ref` | `uuid` | `NOT NULL`; opaque reference to the A03 identity, no foreign key until A03 exists | R | Y* | gap |
-| `member_code` | `text` | `NOT NULL`; the code on the card, pseudonymous, never a name | R | Y* | gap |
-| `category_id` | `uuid` | `NOT NULL`; `(tenant_id, category_id)` references `member_categories` | I | N | gap |
-| `status` | `text` | `NOT NULL`, `CHECK` in (`active`, `suspended`, `ended`) | R | Y* | gap |
-| `valid_from`, `valid_until` | `date` | `NOT NULL` / `NULL`; `CHECK (valid_until IS NULL OR valid_until >= valid_from)` | R | Y* | gap |
-| `status_changed_by_principal_id` | `uuid` | `NULL`; references `principals`; opaque staff reference | R | Y | gap |
-| `circulation_version` | `bigint` | `NOT NULL DEFAULT 0`; bumped by each lend; the row lock target of `ALG-I02-002` | I | N | gap |
-| `purge_after` | `timestamptz` | `NULL`; for erasure and membership end; the period is `(set by owner; not yet set)` | I | N | gap |
+| `member_ref` | `uuid` | `NOT NULL`; opaque reference to the A03 identity, no foreign key until A03 exists | R | Y* | 12 |
+| `member_code` | `text` | `NOT NULL`; the code on the card, pseudonymous, never a name | R | Y* | 12 |
+| `category_id` | `uuid` | `NOT NULL`; `(tenant_id, category_id)` references `member_categories` | I | N | 12 |
+| `status` | `text` | `NOT NULL`, `CHECK` in (`active`, `suspended`, `ended`) | R | Y* | 12 |
+| `valid_from`, `valid_until` | `date` | `NOT NULL` / `NULL`; `CHECK (valid_until IS NULL OR valid_until >= valid_from)` | R | Y* | 12 |
+| `status_changed_by_principal_id` | `uuid` | `NULL`; references `principals`; opaque staff reference | R | Y | 12 |
+| `circulation_version` | `bigint` | `NOT NULL DEFAULT 0`; bumped by each lend; the row lock target of `ALG-I02-002` | I | N | 12 |
+| `purge_after` | `timestamptz` | `NULL`; for erasure and membership end; the period is `(set by owner; not yet set)` | I | N | 12 |
 
 #### `TBL-I02-005` circulation_copies (S0)
 
@@ -266,14 +266,14 @@ Candidate indexes: `UNIQUE (tenant_id, copy_id) WHERE state = 'active'` (`INV-I0
 
 | Column | Type | Null, default and checks | Cl | PII | Ret |
 | --- | --- | --- | --- | --- | --- |
-| `copy_id` | `uuid` | `NOT NULL`; references `circulation_copies` | I | N | gap |
-| `transition_kind` | `text` | `NOT NULL`, `CHECK` in (`register`, `damaged_at_return`, `lost`, `found`, `restore`) | I | N | gap |
-| `from_status`, `to_status` | `text` | `NULL` / `NOT NULL`; same value set as the copy status | I | N | gap |
-| `loan_ref` | `uuid` | `NULL`; opaque, no foreign key, so removing a loan never blocks | I | N | gap |
-| `reason_id` | `uuid` | `NULL`; references `reason_codes`; required for `found` and `restore` (`PAR-I02-11`) | I | N | gap |
-| `actor_principal_id` | `uuid` | `NULL` only for `register` made by a system port, otherwise `NOT NULL` (`CHECK (actor_principal_id IS NOT NULL OR transition_kind = 'register')`); references `principals` | R | Y | gap |
-| `occurred_at` | `timestamptz` | `NOT NULL DEFAULT clock_timestamp()` | I | N | gap |
-| `correlation_id` | `uuid` | `NOT NULL` | I | N | gap |
+| `copy_id` | `uuid` | `NOT NULL`; references `circulation_copies` | I | N | 13 |
+| `transition_kind` | `text` | `NOT NULL`, `CHECK` in (`register`, `damaged_at_return`, `lost`, `found`, `restore`) | I | N | 13 |
+| `from_status`, `to_status` | `text` | `NULL` / `NOT NULL`; same value set as the copy status | I | N | 13 |
+| `loan_ref` | `uuid` | `NULL`; opaque, no foreign key, so removing a loan never blocks | I | N | 13 |
+| `reason_id` | `uuid` | `NULL`; references `reason_codes`; required for `found` and `restore` (`PAR-I02-11`) | I | N | 13 |
+| `actor_principal_id` | `uuid` | `NULL` only for `register` made by a system port, otherwise `NOT NULL` (`CHECK (actor_principal_id IS NOT NULL OR transition_kind = 'register')`); references `principals` | R | Y | 13 |
+| `occurred_at` | `timestamptz` | `NOT NULL DEFAULT clock_timestamp()` | I | N | 13 |
+| `correlation_id` | `uuid` | `NOT NULL` | I | N | 13 |
 
 #### `TBL-I02-008` refusal_records (S0-ro)
 
@@ -425,7 +425,7 @@ Notes on the policies above.
 | `TBL-I02-004` | `H`: `PERM(loan.lend)`, `member.lookup`, `member-loans.read`, `membership.manage` or `history.read`; `W`: inside the fence, columns `tenant_id`, `id`, `purge_after` | `H`: `PERM(membership.manage)` | `H`: `PERM(membership.manage)`, or `PERM(loan.lend)` for the lock and `circulation_version` bump (a `BEFORE UPDATE` trigger limits a lend-only actor to `circulation_version`); `W`: column `purge_after` | `W`: `DUE` and `HOLD` (erasure path, `ALG-I02-014`) |
 | `TBL-I02-005` | `H`: any I02 key; `W`: inside the fence | `H`: `PERM(policy.manage)` (registration by port from I01 once it exists) | `H`: `PERM` of lend, return, record-lost, record-found, restore, late-entry | none |
 | `TBL-I02-006` | `H`, state `active`: `PERM` of lend, return, `overdue.read`, `member-loans.read`; `H`, closed: `history.read` or return; `H`, override or late rows: `exceptions.review`; `W`: columns `tenant_id`, `id`, `state`, `membership_id`, `purge_after` | `H`: `PERM(loan.lend)` or `PERM(late-entry.record)`, state `active` only | `H`: closing by `PERM` of return, record-lost or late-entry; `W`: link removal, columns `membership_id`, `purge_after` | none (rows are dissociated, not deleted) |
-| `TBL-I02-007` | `H`: `PERM(exceptions.review)` or `PERM(audit.read)`; `H`: `PERM(copy.record-found)` or `PERM(copy.restore)` on rows of kind `lost` only (`AT-I02-07`) | `H`: `PERM` of return, record-lost, record-found, restore; `PERM(policy.manage)` for `register` | none | none until a `RET-I02` row exists and the table has `purge_after` (`BLK-I02-DM-02`) |
+| `TBL-I02-007` | `H`: `PERM(exceptions.review)` or `PERM(audit.read)`; `H`: `PERM(copy.record-found)` or `PERM(copy.restore)` on rows of kind `lost` only (`AT-I02-07`) | `H`: `PERM` of return, record-lost, record-found, restore; `PERM(policy.manage)` for `register` | none | none until the period of `RET-I02-13` is set and the table has `purge_after` (`BLK-I02-DM-02`) |
 | `TBL-I02-008` | `H`: `PERM(exceptions.review)`; `W`: inside the fence, columns `tenant_id`, `id`, `purge_after` | `H`: any actor in the refusal transaction, `WITH CHECK` actor equals context | `W`: column `membership_id` set to `NULL` only (`ALG-I02-014`) | `W`: `DUE` and `HOLD` |
 | `TBL-I02-009` | `H`: `PERM(exceptions.review)`; `W`: inside the fence, columns `tenant_id`, `id`, `purge_after` | `H`: `PERM(member.lookup)`, actor equals context | none | `W`: `DUE` and `HOLD` |
 | `TBL-I02-010` | `A`: inside the fence; `H`: inside the fence | `W` only | `W` only | `W`: rebuild |
@@ -845,7 +845,7 @@ This document does not edit the PRD or the threat analysis; a separate pull requ
 
 | ID | Document | Finding | Evidence |
 | --- | --- | --- | --- |
-| F5-R01 | Threat analysis | No `RET-I02` row exists for memberships (`DPI-I02-01`, `03`) or for copy status history; `DPI-I02-04` says "no personal data", but the history holds a staff reference | `RET-I02-01` to `11`; `TBL-I02-004`, `007` |
+| F5-R01 | Threat analysis | Raised against threat analysis v0.3.0: no `RET-I02` row existed for memberships (`DPI-I02-01`, `03`) or for copy status history; `DPI-I02-04` said "no personal data", but the history holds a staff reference. Resolved in threat analysis v0.4.0 by `RET-I02-12` and `13` (periods still unset) | `RET-I02-01` to `15`; `TBL-I02-004`, `007` |
 | F5-R02 | PRD | `REQ-I02-005` and `006` say "original outcome" but AWBMS stores only successful outcomes; a repeated refused request is evaluated again and key reuse after a refusal is not detected | AWBMS `ALG-12` ("4xx and 5xx are not stored") |
 | F5-R03 | PRD | `REQ-I02-016` has no time bound, but replay lasts 24 hours; after expiry the repeat is `NO_ACTIVE_LOAN` | AWBMS `ALG-12`; `FM-I02-15` |
 | F5-R04 | PRD, threat analysis | `REQ-I02-044` (no identifiable member in audit) conflicts with `REQ-I02-053` (record each view of a member's history): naming the member keeps them identifiable, omitting them weakens `THR-I02-017`. Third option: an I02-owned view-record table aligned to `RET-I02-02` | `OQ-I02-DM-05`; AWBMS audit retention is per class (`ALG-05`) |
@@ -862,7 +862,7 @@ This document does not edit the PRD or the threat analysis; a separate pull requ
 | ID | Description | Evidence | Owner role | What unblocks it | Affects |
 | --- | --- | --- | --- | --- | --- |
 | `BLK-I02-DM-01` | AWBMS has not admitted a library module and AWBMS v1 Gate 9 has not passed; capability reuse (tenancy, audit, idempotency, retention, hold) is unconfirmed | `BLK-I02-01`; AWBMS ADR-0022 on awbms#136 (closed 2026-12-09T21:53:38Z; candidate path only, admission `PENDING`); `DEC-006` | AWBMS maintainers and repository owner | The AWBMS v1 Gate 9 decision (awbms#124), a post-v1 PRD delta and ADR, and an admission record | #5, #6, #7 |
-| `BLK-I02-DM-02` | Retention periods and the approval of retention scope are not set: closed loans, refusal and lookup records, audit, memberships and copy history; the threat document has no `RET-I02` row for memberships or copy history | `BLK-I02-05`; `APR-I02-03`; `RET-I02-01` to `11` | Process owner and privacy or legal reviewer | A decision per data class, and added retention rows | #5, #7 |
+| `BLK-I02-DM-02` | Retention periods and the approval of retention scope are not set: closed loans, refusal and lookup records, audit, memberships and copy history; the threat document has rows `RET-I02-12` (membership) and `RET-I02-13` (copy status history) since v0.4.0, but their periods are unset | `BLK-I02-05`; `APR-I02-03`; `RET-I02-01` to `15` | Process owner and privacy or legal reviewer | A decision per data class, and added retention rows | #5, #7 |
 | `BLK-I02-DM-03` | No process owner has validated the exceptions, the roles, the "assistant" role, the separation-of-duties candidates or the policy values | `BLK-I02-02`, `07`; section 11 of the PRD | Programme owner to name the role | A named role and a review session | #5, #7 |
 | `BLK-I02-DM-04` | `OQ-I02-08` to `11` and `13` change data and algorithms (lookup, request-code recovery, active-loan recording, staff accounts, damage outside return); the refusal code for a disallowed status change, `RSN-I02-16`, was added in PRD v0.4.0 | PRD section 12; `OQ-I02-DM-06` | Process owner; PRD owner | Owner decisions; a PRD change | #3, #5, #6 |
 | `BLK-I02-DM-05` | Copy identity (I01) and member identity (A03) inputs are unspecified | `BLK-I02-06`; `OQ-I02-DM-01` | Owners of issues #8 and #10 | An input contract for I02 | #5, #6 |
@@ -902,6 +902,7 @@ It does not claim that any process owner, school, librarian, security reviewer, 
 
 ## Changelog
 
+- v0.2.3 (2026-12-10): consistency sweep 2026-12-10: references to the threat analysis v0.4.0 retention rows `RET-I02-12` (membership) and `RET-I02-13` (copy status history) replace the "gap" statements for `TBL-I02-004` and `007` (section 3.3, column tables, access row, `F5-R01`, `BLK-I02-DM-02`); periods remain unset; no design change.
 - v0.2.2 (2026-12-10): independent review fixes of the contract changeset `I02-05` (issue #6, finding `F6-01`, `F6-13`): the return and lost requests name the copy and the expected loan (`expected_loan_id`, `NULL` when none) instead of the loan alone, so that a return for a copy with no active loan is still refused and recorded (`REQ-I02-017`, `030`) and a stale repeat cannot close a later loan (`ALG-I02-003`, `004`, `010`, `FM-I02-15`, `TST-I02-DM-045`, data need `02`); stale statements corrected (baseline versions, `REQ-I02-001` to `069`, `TST-I02-001` to `069`).
 - v0.2.1 (2026-12-10): alignment edits from the contract changeset `I02-05` (issue #6), no change of design intent: `RSN-I02-16` added to the `refusal_records.reason_code` `CHECK` and to `ALG-I02-009` (recording of refused copy status changes, finding returned by PRD v0.4.0 section 17.1); `ALG-I02-005` and `006` refuse with `RSN-I02-16`; stale statements about the missing refusal code corrected (`BLK-I02-DM-04`, `OQ-I02-DM-06`); the return and lost requests name the loan they close, as a candidate for `OQ-I02-18` option 1 (`ALG-I02-003`, `004`, `010`, `FM-I02-15`, data need `02`), with the new oracle `TST-I02-DM-045` (`NOT_RUN`).
 - v0.2.0 (2026-12-10): independent review fixes F5-01 to F5-17 (Document Changeset `I02-04`). Stale awbms#136 statements and the baseline corrected (main `83f7942`, AWBMS ADR-0022); worker-role limits made explicit (`BLK-I02-DM-10`) and `has_active_loan` added as the recommended projection source (`INV-I02-017`); worker `SELECT` and `UPDATE` policies and a state-split `SELECT` policy on `loans` added; separation-of-duties lookup made readable; loan times read from `clock_timestamp()` (`INV-I02-018`); erasure specified for active loans, holds and refusal rows; `member-loans.read` renamed; algorithms `ALG-I02-016` and `017`, failure mode `FM-I02-17`, action `AA-I02-01`, oracles `TST-I02-DM-032` to `044`, question `OQ-I02-DM-08`, the data-need trace table, evidence `EV-I02-DM-11`, the list of findings returned to steps 2 and 3 (section 8.1), and the isolation-level note added; acceptance rows reworded (`Refs #5`).

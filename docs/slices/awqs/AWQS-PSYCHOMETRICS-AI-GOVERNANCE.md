@@ -1,6 +1,6 @@
 # AWQS Psychometrics, Governed AI and Advanced Assessment Discovery (B06 CBT / C03 Question Bank)
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, independent-review findings applied, re-review pending | Issue #20 | Lifecycle step(s): 2, 3, 7 (candidates for B06/C03)
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, independent-review findings applied, re-review pending | Issue #20 | Lifecycle step(s): 2, 3, 7 (candidates for B06/C03)
 Document Changeset: QB-06
 Evidence baseline: AWSS `main` at `c4ae896` (read 2026-12-10); AWQS standard v0.2.1 section 3, discovery PRD, canonical data and access design v0.2.0 and the item-version schema as on that commit; readiness document for issue #10 section 7.6 and `REFERENCE-VALIDATION.md` `REF-10` as on that commit; owner decisions DEC-006, DEC-008, DEC-009 and DEC-012 of 2026-12-10 ([DECISIONS.md](../../DECISIONS.md)). AWBMS was not read for this document. External pages were fetched on 2026-12-10 (section 2). One throwaway calculation check was executed on 2026-12-10 (section 5.3) and was reproduced independently by a reviewer script with identical results.
 
@@ -364,6 +364,7 @@ Status vocabulary as in AWSS: `EXECUTED` here means the calculation check of sec
 | `TST-QB-PSY-020` | `REQ-QB-PSY-009` | Given the kill switch set for a use case, then the next call is refused; given a quota exhausted, then refused with a distinct reason | not applicable | `NOT_RUN` |
 | `TST-QB-PSY-021` | `REQ-QB-PSY-014`, `015` | Given a flag, then no state change occurs without a recorded human decision, and a displayed statistic lacks no context field | not applicable | `NOT_RUN` |
 | `TST-QB-PSY-022` | `REQ-QB-PSY-013`, `MET-QB-PSY-009` | Given a score distribution of one participant, then the cell is suppressed | not applicable | `NOT_RUN` |
+| `TST-QB-PSY-023` | `REQ-QB-PSY-015` | Given a psychometric flag on an item version, then the item version, its state and every score are unchanged until a human decision is recorded; no automatic change follows the flag | not applicable | `NOT_RUN` |
 
 Supporting requirements for the metric oracles above (same form, "The system SHALL ..."):
 
@@ -429,6 +430,8 @@ Supporting requirements for the metric oracles above (same form, "The system SHA
 - The first slice is practice only (DEC-009); nothing here makes a summative or high-stakes use of these statistics acceptable.
 
 ## Changelog
+
+- v0.2.1 (2026-12-10): consistency sweep 2026-12-10: oracle `TST-QB-PSY-023` (`NOT_RUN`) added so that `REQ-QB-PSY-015` has its own row (`TST-QB-PSY-021` already cites it together with `REQ-QB-PSY-014`); no change of requirements.
 
 - v0.2.0 (2026-12-10): independent review fixes F20-01…F20-18. Item score defined as a correctness indicator; response state and distractor table restricted to single-answer types (multi-select distractor analysis `DEFERRED`); KR-20 and rest-score populations aligned; practice-set snapshot key reconciled with #17; Testing Standards citations corrected; `REQ-QB-PSY-004` tightened to data-class clearance; digest-format and template-storage points added to `OQ-QB-PSY-06`; oracles `TST-QB-PSY-021` and `022` tabulated; long cells shortened; internal tool names removed.
 - v0.1.0 (2026-12-10): initial candidate for issue #20 (Changeset QB-06). Introduced `MET-QB-PSY-001`…`015`, `REQ-QB-PSY-001`…`015`, `CTL-QB-AI-01`…`12`, `TST-QB-PSY-001`…`022`, `OQ-QB-PSY-01`…`06`, `BLK-QB-PSY-01`…`08` and sources `PSY-R1`…`R8`. Executed one throwaway calculation check on a synthetic 10 by 5 matrix (section 5.3).
