@@ -1,8 +1,9 @@
 # Changelog
 
-Version: v0.3.1 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1
+Version: v0.4.0 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1
 
-## Unreleased — proposed v0.3.1 (2026-12-10)
+## Unreleased — proposed v0.4.0 (2026-12-10)
+- Record owner decisions DEC-013…DEC-016 (2026-12-10): Gate 9 No-Go for SLC-I02-P0 and SLC-QB-P0 (trackers #7 and #21 closed, gate repeated later), specification issue #44 for the AWQS step-8 contract, OQ-I02-API-01 option 1b (return and lost by copy with expectedLoanId, still not frozen), human examiner before gate decisions; dependent documents aligned.
 - Add AWSES adoption review and conditional implementation handoff plan (#12), v0.2.0 after independent review: lifecycle applied across PRs #13–#42, practices used and not adopted (no manifest, validator or CI enforcement), Gate 9 status per slice (both not passed, owner decision pending), handoff only after a lawful Gate 9 and AWBMS admission, open owner decisions and follow-ups; no issues created.
 - Consistency sweep 2026-12-10: stale references corrected to the documents on main without changing any requirement, decision or design: I02 retention rows RET-I02-12 and 13 (data design v0.2.3), PRD validation item PV-I02-02 (v0.4.1), I02 counts in the pondok readiness map (v0.2.2), AWBMS main at 31457d0 and BLK-ADM re-check in the operational readiness plan (v0.2.2), decision range in the roadmap (v0.3.2), PR #37 review record in the AWQS format adapters (v0.2.1), TST-QB-PSY-023 in the AWQS psychometrics document (v0.2.1), README version of the admission analysis.
 - Add the independent Gate 9 review and gate record for pilot I02 slice SLC-I02-P0 (#7): coverage computed against the merged I02 specifications, checklist result not passed with blockers and steps returned for rework, conditional handoff plan only; no approval, no issues created.

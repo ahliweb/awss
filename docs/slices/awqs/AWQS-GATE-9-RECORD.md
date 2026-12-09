@@ -1,10 +1,10 @@
 # AWQS Gate 9 record: slice SLC-QB-P0 (B06 CBT / C03 question bank and practice)
 
-Version: v0.1.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #21 | Lifecycle step(s): 9
+Version: v0.1.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #21 | Lifecycle step(s): 9
 Document Changeset: QB-07
 Evidence baseline: AWSS `main` at `8c6b218`; AWBMS `main` at `31457d01ec922442cafe1fe5ba07e9eb9fd20073`; the full review is `docs/slices/awqs/AWQS-GATE-9-REVIEW.md`.
 
-This record is written to be posted as a comment on issue #21. It is the checklist result of an independent review. **It does not make the owner's decision.** The decision-maker is the repository owner and the decision is `PENDING`.
+This record is written to be posted as a comment on issue #21. It is the checklist result of an independent review. **It does not make the owner's decision.** The decision-maker is the repository owner, who decided No-Go on 2026-12-10 (DEC-013).
 
 ## Berita acara gerbang (gate record)
 
@@ -22,7 +22,7 @@ This record is written to be posted as a comment on issue #21. It is the checkli
 | Pemeriksa | Independent review agent (Claude Code, Sonnet); no human examiner yet |
 | Penulis spesifikasi | Specification agents under the orchestrator |
 | Jenis pemeriksaan | Terpisah (agent): the reviewer is not an author; no human examiner yet |
-| Pemutus | Repository owner: PENDING |
+| Pemutus | Repository owner: No-Go (DEC-013, 2026-12-10, [issue #21 comment](https://github.com/ahliweb/awss/issues/21#issuecomment-7569632450)) |
 | Tanggal pemeriksaan | 2026-12-10 (Asia/Jakarta) |
 | Tanggal dan sesi penulisan artefak terakhir | 2026-12-10, sessions of the specification agents (pull requests #33, #35, #37, #38) under the orchestrator |
 
@@ -66,11 +66,12 @@ tidak ada (none)
 
 ## Keputusan (decision)
 
-- Keputusan: checklist result `tidak lolos` (not passed). The decision of the gate belongs to the repository owner and is `PENDING`; this record does not make that decision, approves nothing and authorises no implementation, issue creation or admission.
+- Keputusan: checklist result `tidak lolos` (not passed). The owner decided No-Go on 2026-12-10 (DEC-013, [issue #21 comment](https://github.com/ahliweb/awss/issues/21#issuecomment-7569632450)) for slice SLC-QB-P0 at AWSS main 8c6b218, matching this result; this record itself does not make that decision, approves nothing and authorises no implementation, issue creation or admission. Gate 9 is repeated later with a new record at a new commit.
 - Alasan (reason): the specifications do not yet agree with each other for the first slice: no contract defines the authoring, import, review and publication operations (27 of 34 screen data needs are unserved), no usability or accessibility evidence exists, and the personal-data, event, test-strategy and second-pass security items are incomplete. The AWBMS platform Gate 9 (`ahliweb/awbms#124`) is also undecided, so no admission path is open.
 - Langkah yang kembali dikerjakan (steps returned for rework): step 8 (operation contract for authoring, import, review and publication; AsyncAPI; generated mock), step 4 (practice entry screen, usability sessions, WCAG 2.2 AA review), step 3 (data-flow diagram, non-functional requirements, first pass reviewed, then the second pass; retention periods and data-subject path), steps 2 and 7 (process-owner confirmation, parent columns on `TST` and `REQ`), and the test strategy, synthetic data plan and issue-level Definition of Done; on the AWBMS side, the v1 Gate 9 decision. The gate is repeated with a new record at a new commit.
 - Gate 15 (release readiness) has not started and is recorded separately.
 
 ## Changelog
 
+- v0.1.1 (2026-12-10): record the owner decision No-Go (DEC-013) in the decision section and the Pemutus row; checklist result unchanged.
 - v0.1.0 (2026-12-10): initial gate record for issue #21 (Changeset QB-07): checklist result not passed; owner decision pending.

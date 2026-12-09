@@ -1,6 +1,6 @@
 # I02 School Library Circulation and Membership: Discovery Plan and PRD
 
-Version: v0.4.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 2
+Version: v0.4.2 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 2
 
 Document Changeset: I02-01
 
@@ -182,7 +182,7 @@ Terms: an active loan is a loan that is not closed; an available copy is a copy 
 | --- | --- | --- | --- | --- |
 | REQ-I02-015 | The system SHALL close the active loan of a copy exactly once when the copy is returned. | PER-I02-01 / JTBD-I02-02 | Must | Pilot: return once |
 | REQ-I02-016 | The system SHALL return the original outcome, and change nothing further, when a return request repeats with the same idempotency key, within the key retention period (PAR-I02-13), for a loan that request closed. | PER-I02-01 / JTBD-I02-04 | Must | Pilot: duplicate retry; G7: bounded by the key retention period |
-| REQ-I02-068 | The system SHALL treat a return request that repeats after the key retention period (PAR-I02-13) has ended as a new request, so that it is refused NO_ACTIVE_LOAN when the copy has no active loan. | PER-I02-01 / JTBD-I02-04 | Must | G7; `REQ-I02-017`; when the copy has since been lent again, see `OQ-I02-18` |
+| REQ-I02-068 | The system SHALL treat a return request that repeats after the key retention period (PAR-I02-13) has ended as a new request, so that it is refused NO_ACTIVE_LOAN when the copy has no active loan. | PER-I02-01 / JTBD-I02-04 | Must | G7; `REQ-I02-017`; when the copy has since been lent again, a stale repeat is refused because the request carries `expectedLoanId` (`OQ-I02-18` decided by `DEC-015`; the requirement wording is not yet extended) |
 | REQ-I02-017 | The system SHALL refuse a return request for a copy that has no active loan, including a copy whose loan closed with a lost outcome (a found copy is handled under REQ-I02-058). | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
 | REQ-I02-018 | The system SHALL accept the return of a loan regardless of the member's current membership status. | PER-I02-01, 03 / JTBD-I02-02 | Must | `UA-I02-06` |
 | REQ-I02-019 | The system SHALL make a returned copy lendable again only when its recorded condition is lendable (PAR-I02-05). | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
@@ -665,7 +665,7 @@ Placement: `DEC-006` makes the library a candidate internal AWBMS module admitte
 | OQ-I02-15 | May a copy recorded as lost be made lendable in one step, without a separate found recording (`REQ-I02-057`, `069`, G4)? | 1. No: found first, then restore, as in SOP case G (CANDIDATE; recommended). 2. Yes, with a reason code, recording "found" implicitly. | Option 1 keeps two audited steps and an explicit trail for `THR-I02-034`; option 2 saves a step at the desk and merges two facts |
 | OQ-I02-16 | Does any school role need to export member-linked data outside a data-subject request (`REQ-I02-048`, `PAR-I02-14`, G5)? | 1. No role in the first slice; only the platform data-subject path (CANDIDATE; recommended). 2. The school administrator, for a named purpose, recorded. 3. A designated role per school. | Option 1 adds no export screen and no insider export path; options 2 and 3 need a purpose, a screen and an audit design |
 | OQ-I02-17 | Where does the school time zone live (`PAR-I02-12`, `REQ-I02-022`, G6)? | 1. An I02 policy parameter per school, as written (CANDIDATE; recommended). 2. An AWBMS tenant attribute, if AWBMS adds one (`BLK-I02-15`). 3. The staff member's own profile time zone. | Option 3 would give two staff of one school different overdue days and is not recommended; option 2 is cleanest but depends on AWBMS |
-| OQ-I02-18 | After the key retention period, a repeated return of a copy that has been lent again would close the new loan (`REQ-I02-068`, G7). How is that prevented? | 1. A return request names the loan it closes, so a stale repeat is refused (decided in #6 and #5). 2. Accept the risk; the desk confirms the member. 3. Not available while the platform key period is fixed at 24 hours (AWBMS `PRM-09`). | Option 1 is the safest and changes the request shape; option 3 needs an AWBMS change (`OQ-I02-07`) |
+| OQ-I02-18 | After the key retention period, a repeated return of a copy that has been lent again would close the new loan (`REQ-I02-068`, G7). How is that prevented? | 1. A return request names the loan it closes, so a stale repeat is refused (DECIDED, `DEC-015`, 2026-12-10: option 1b, copy plus `expectedLoanId`; not frozen). 2. Accept the risk; the desk confirms the member. 3. Not available while the platform key period is fixed at 24 hours (AWBMS `PRM-09`). | Option 1 is the safest and changes the request shape; option 3 needs an AWBMS change (`OQ-I02-07`) |
 
 ## 13. Traceability to the pilot definition
 
@@ -765,6 +765,7 @@ Version v0.4.0 answers the findings G1 to G10 that the [#5 data design](I02-DATA
 
 ## Changelog
 
+- v0.4.2 (2026-12-10): `OQ-I02-18` decided by the owner (`DEC-015`, option 1b); note of `REQ-I02-068` aligned; requirement text unchanged.
 - v0.4.1 (2026-12-10): consistency sweep 2026-12-10: `PV-I02-02` extended to the school-value parameters `PAR-I02-12` and `PAR-I02-14` added in v0.4.0; `PAR-I02-10` (owner) and `PAR-I02-13` (platform value) unchanged.
 - v0.4.0 (2026-12-10): findings of step 5 to 7 returned to step 2 (G1 to G10): `REQ-I02-067` to `069` and `TST-I02-067` to `069` (`NOT_RUN`); `PAR-I02-12` to `14`; `RSN-I02-16`; `REQ-I02-005`, `006`, `016`, `022`, `044`, `048`, `053`, `057` reworded (G2, G7, G6, G3, G5, G4); `OQ-I02-14` to `18`; `BLK-I02-15`; `BLK-I02-01` updated (G10); section 17 extended (17.1); after review: privacy-officer path corrected (`RB-33`, `SOD-04`), `REQ-I02-030` extended to refused copy status changes, `REQ-I02-004` uses the school time zone, `OQ-I02-18` and `PAR-I02-13` reframed, F5-R mapping added.
 - v0.3.0 (2026-12-10): findings of step 4 returned to step 2 (`UXF-I02-01` to `12`): `REQ-I02-055` to `066` and `TST-I02-055` to `066` (`NOT_RUN`); `PAR-I02-07` to `11`; `RSN-I02-04`, `06`, `08` reworded and `RSN-I02-11` to `15` added; `REQ-I02-012`, `017`, `023`, `028`, `037`, `045`, `050`, `053` reworded; loan history defined; `SOP-I02-02`, `04`, `05`, `06` steps and cases G and H; `Q-I02-24` to `26`; `OQ-I02-08` to `13`; `BLK-I02-14`; section 17 added; review fixes F3b-01 to 11 applied.
