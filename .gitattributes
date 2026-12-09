@@ -1,0 +1,3 @@
+# Byte-exact test fixtures (CRLF, BOM, lone CR, invalid UTF-8): never normalise line endings or encoding.
+docs/slices/awqs/fixtures/**/*.aiken -text
+docs/slices/awqs/fixtures/**/*.csv -text

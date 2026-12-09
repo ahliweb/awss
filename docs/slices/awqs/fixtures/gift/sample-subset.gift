@@ -1,0 +1,26 @@
+// Contoh sintetis untuk profil FMT-GIFT-S1; bukan isi ujian nyata.
+$CATEGORY: Contoh/Matematika
+
+::S1::Berapakah hasil 3 ditambah 4? {
+=7
+~6
+~8
+~9
+}
+
+::S2::Manakah bilangan genap? {
+~%50%2
+~%50%4
+~3
+~5
+}
+
+::S3::Pernyataan: 2 adalah bilangan genap. {TRUE}
+
+::S4::Ibu kota fiktif Negeri Contoh adalah {=Kota Satu =Kota Contoh Satu}
+
+::S5::Berapakah akar kuadrat 49? {#7}
+
+::S6::Jelaskan arti kata contoh. {}
+
+::S7::Manakah benar? {~=a ~=b ~c}

@@ -1,0 +1,5 @@
+No;Jenis;Pokok soal;A;B;C;D;Kunci;Poin;Level
+1;pilihan_tunggal;Berapakah hasil 3 ditambah 4?;6;7;8;9;B;1;C1
+2;pilihan_ganda;Manakah bilangan genap?;2;3;4;5;A|C;2;C1
+3;benar_salah;Pernyataan: 2 adalah bilangan genap.;;;;;Benar;1;C1
+4;isian_singkat;Ibu kota fiktif Negeri Contoh adalah ...;;;;;Kota Satu|Kota Contoh Satu;1;C2
