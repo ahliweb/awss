@@ -1,7 +1,7 @@
 # Reference validation and conflict register
-Version: v0.3.0 | 2026-12-09 | Status: DRAFT, pending independent review | Issue #1 | Lifecycle step: 1
-Document Changeset: FND-03
-Evidence baseline: AWSS main 8fce40b; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (observed 2026-12-09; earlier observation bf610fa); AWCMS 0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd; AWCMS-Astro a197165dc0b8bfe65092d5da2e48c67559859b1c; AWCMS-Lynx c2932ecd1675ff5587e6f38ab251cf3e0d07a228; AWCMS-One cf1bfad6e36bae406931b09ad9dd03720819c710; CAC 622d3158a1cf179149f883d96d9b3c14032dbdc7.
+Version: v0.3.1 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1 | Lifecycle step: 1
+Document Changeset: FND-04
+Evidence baseline: AWSS main e1d05d4; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (observed 2026-12-09; earlier observation bf610fa); AWCMS 0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd; AWCMS-Astro a197165dc0b8bfe65092d5da2e48c67559859b1c; AWCMS-Lynx c2932ecd1675ff5587e6f38ab251cf3e0d07a228; AWCMS-One cf1bfad6e36bae406931b09ad9dd03720819c710; CAC 622d3158a1cf179149f883d96d9b3c14032dbdc7.
 
 IDs are namespaced: capability IDs `A01`…`U03`, references `REF-nn`, conflicts `CON-nn`.
 
@@ -18,7 +18,7 @@ A second status applies to web sources. `UNVERIFIED-BY-AUTOMATION (2026-12-09)` 
 | --- | --- | --- |
 | REF-01 | [AWCMS pinned source](https://github.com/ahliweb/awcms/tree/0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd) | A: AGENTS, README, PROJECT_STATE, ARCHITECTURE, registry, package, CI, canonical flow, descriptor and selected ADR/event contract. main 0fdd00a, package.json v10.12.0, 277 commits after tag v10.12.0 (765e52c). 40 modules/79 checks; use the current registry, not the old 21-module prose. |
 | REF-02 | AWCMS ADR-0012, ADR-0156 and ADR-0083 (links in the paragraph after this table) | A: accepted; admission, UX before freeze, mock → FE/BE/E2E, no AWCMS staging. |
-| REF-03 | [AWBMS pinned source](https://github.com/ahliweb/awbms/tree/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953) | A: README, AGENTS, Blueprint, PRD, gates.json, ADR-0004, 0009, 0012, 0013, 0016, 0018. Selected Rust target; v0.5.0 plus unreleased step 4–8 drafts; no module, HTTP surface or migrations. PD-22 internal admission; v1 scope limited to 16 capabilities. VG-05/09/12 open; VG-15 independence. |
+| REF-03 | [AWBMS pinned source](https://github.com/ahliweb/awbms/tree/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953) | A: README, AGENTS, Blueprint, PRD, gates.json, ADR-0004, 0009, 0012, 0013, 0016, 0018. Rust target; v0.5.0 plus step 4–8 drafts; no module, HTTP surface or migrations. PD-22 internal admission; 16 v1 capabilities. `gates.json`: 4 PASS, 3 OPEN; AWBMS docs: 16 gates, 5 pass, 11 open. |
 | REF-04 | [CAC AWSES](https://github.com/ahliweb/cac/blob/622d3158a1cf179149f883d96d9b3c14032dbdc7/docs/programs/awses.md) | A: v0.2.1 educational draft, merged; not product policy. |
 | REF-05 | [ISO/IEC/IEEE 12207:2026](https://www.iso.org/standard/90219.html); [29148:2018](https://www.iso.org/standard/72089.html); [DIS revision](https://www.iso.org/standard/94091.html) | B, UNVERIFIED-BY-AUTOMATION (2026-12-09): lifecycle and requirements; 29148 revision is draft; 18 steps are AWSES design, not ISO mandate. |
 | REF-06 | [ISO 9241-210:2019](https://www.iso.org/standard/77520.html) | B, UNVERIFIED-BY-AUTOMATION (2026-12-09): human-centred iterative design; actual user evaluation before freeze. |
@@ -56,7 +56,7 @@ Additional mappings C, require edition/clause verification: ISO/IEC 15408 evalua
 | ID | Finding | Decision or required action |
 | --- | --- | --- |
 | CON-01 | Older local-first proposal vs AWSS operating profile | online-first proposed; validate AWBMS offline capability, ADR/BIA, no dual writer |
-| CON-02 | AWSS new repo vs AWBMS v1 internal admission (PD-22) | coordination/spec until #2; maintainer scope review; no derived backend |
+| CON-02 | AWSS new repo vs AWBMS v1 internal admission (PD-22) | AWSS stays specification and coordination; placement direction is candidate internal AWBMS modules after AWBMS v1 Gate 9 (DEC-006, ADR-0002); AWBMS admission PENDING with its maintainers; no derived backend |
 | CON-03 | Owner selects AWBMS Rust-first vs not-ready runtime | target selected; implementation/release blocked until applicable AWBMS and AWSS gates, no fallback |
 | CON-04 | Legacy AWCMS: 74 old checks (private source) vs 79 current, stale README 21 modules vs registry 40 | use pinned AWCMS evidence for comparison only; recheck AWBMS own gates at HEAD |
 | CON-05 | UX prototype and BPMN candidate vs validated UX | #3–5: process owner, real UXT, modeler/XSD, meaningful gateways |
@@ -70,12 +70,14 @@ Additional mappings C, require edition/clause verification: ISO/IEC 15408 evalua
 | CON-13 | copied benchmarks or public commercial source | independent design; verify license; no private project artifacts in public repo |
 | CON-14 | Gate 9 vs Gate 15 | at 9 design/test plan and approval, at 15 executed recovery/rollback/release evidence |
 | CON-15 | ISO references vs compliance | design mapping only; no certification/claim; legal and clause review required |
-| CON-16 | AWBMS v1 16 capabilities vs AWSS 94 | classify port/redesign/reuse/defer; no unilateral v1 expansion; a missing foundation blocks the slice (see the blocker table in MASTER-BLUEPRINT) |
+| CON-16 | AWBMS v1 16 capabilities vs AWSS 94 | classify port/redesign/reuse/defer; no unilateral v1 expansion (DEC-006 asks only for post-v1 admission); a missing foundation blocks the slice (BLK-FND-01; per-capability breakdown BLK-ADM-04 to -06 in the admission evidence document) |
 | CON-17 | frozen 13 + 2 content paths (AWCMS v10.1.0 / AWCMS-Astro 7b753be, AWBMS ADR-0012) vs school APIs | review new contracts/consumer mocks and actual integration; Astro v0.7.2 or later compatibility not established until AWBMS's successor baseline ADR; no broad parity claim |
 | CON-18 | AWCMS-One backend bundled with template | UI reference only; Rust remains sole business backend |
 
 Review evidence at each slice; references verified at metadata/summary level unless A. Do not treat this register as exhaustive revalidation of all historical bibliography or statutory obligations.
 
 ## Changelog
+- v0.3.1 (2026-12-10), independent review fixes F2-01…F2-11: CON-02 and CON-16 reflect DEC-006 and BLK-FND-01; REF-03 cell shortened.
+- v0.3.1 (2026-12-10): `REF-03` gate wording reconciled with the AWBMS documentation (16 gates, 5 pass, 11 open); changeset `FND-04`.
 - v0.3.0 (2026-12-09): independent review fixes. Register IDs renamed to `REF-01`…`REF-26` and conflict IDs to `CON-01`…`CON-18` (capability IDs unchanged); AWBMS pin moved to 63c018a; SHA permalinks; version labels corrected to commit plus tag distance; private-source counts flagged; ISO, EEF, IFLA, JIBAS and Koha entries marked UNVERIFIED-BY-AUTOMATION (2026-12-09); legal titles and METR note corrected; two long table cells moved to prose; header and changeset added.
 - v0.2.0 (2026-12-08): initial register of 26 references and 18 conflict dispositions, rebaselined to the AWBMS Rust-first architecture.
