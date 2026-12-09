@@ -1,0 +1,4007 @@
+# I02 school library circulation API (OpenAPI 3.1) - CANDIDATE, pre-UXT, NOT FROZEN.
+# Not registered with AWBMS, not an AWBMS contract, not an implementation authorization.
+# Companion: docs/slices/i02/I02-CONTRACT-MOCK.md (changeset I02-05, issue #6). All example data is synthetic.
+openapi: 3.1.0
+info:
+  title: I02 school library circulation API (candidate)
+  version: 0.2.0-candidate
+  summary: Candidate contract for pilot slice I02 (school library circulation and membership). Not registered, not
+    frozen, not an AWBMS contract.
+  description: 'CANDIDATE, pre-UXT, NOT FROZEN, pending independent review. Issue #6 of the AWSS specification repository;
+    document changeset I02-05; companion document docs/slices/i02/I02-CONTRACT-MOCK.md (v0.2.0). This file is NOT
+    registered with AWBMS, is NOT an AWBMS contract, is NOT frozen and does not authorize any implementation: AWBMS
+    has not admitted a library module (BLK-I02-01) and no AWBMS Gate 9 has passed. Paths, names and shapes are proposals
+    for the AWBMS maintainers to accept, change or reject. The error envelope copies the shape of the AWBMS step
+    8 draft at 63c018a; no AWBMS error code is added. All example data is synthetic: school SD Contoh Satu, members
+    Siswa Contoh A to G and Guru Contoh A, copies E-001 to E-008, hosts under example.test, no real person or school.
+    Example numbers (loan period, limit, dates) are illustrative and are not proposed policy values: every policy
+    value is (set by owner; not yet set).'
+servers:
+- url: https://api.example.test
+  description: Placeholder for the AWBMS API host used by the staff operations (consumer broker only); deployment
+    data, not contract. The public operation overrides this list with the school public host.
+tags:
+- name: staff-desk
+  description: Lend, return, copy status and late entry (UI-I02-001 to 007, 011, 012). Actor H through the consumer
+    broker.
+- name: staff-supervision
+  description: Member lookup, overdue list, member loans, history and exceptions.
+- name: staff-admin
+  description: 'Outline operations: memberships, policy, copy registration. No step 4 screen exists for them.'
+- name: public-opac
+  description: Anonymous public availability projection (UI-I02-010). Never member data.
+x-i02-document:
+  status: DRAFT, CANDIDATE, not frozen, not registered, not an AWBMS contract
+  issue: 6
+  lifecycleStep: 8
+  changeset: I02-05
+  documentVersion: 0.2.0
+  companion: docs/slices/i02/I02-CONTRACT-MOCK.md
+  evidenceBaseline: AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (read through its object database)
+x-i02-actor-classes:
+  H:
+    description: Human staff principal with a session, held by the consumer broker (AWBMS ADR-0016)
+    tenantBinding: session tenant; optional X-AWBMS-Tenant-ID cross-check only; no tenant in a path, query or body
+    cache: 'Cache-Control: no-store on every response, including refusals'
+  A:
+    description: Anonymous caller resolved to one school by the verified host (anonymous action AA-I02-01, PERM-I02-017)
+    tenantBinding: verified Host or Origin of the school's public domain; no tenant parameter
+    cache: no-store until the owner sets the freshness bound (OQ-I02-API-04)
+x-i02-idempotency-profile:
+  header: Idempotency-Key
+  retentionHours: 24
+  replay: 'same tenant, operation, actor and content within the retention period returns the first 2xx response
+    with Idempotent-Replayed: true'
+  different-content: 422 IDEMPOTENCY_KEY_REUSED (RSN-I02-09)
+  concurrent: 409 IDEMPOTENCY_IN_FLIGHT with Retry-After
+  stored: only 2xx outcomes; a refusal stores no key (REQ-I02-067)
+  appliesTo: every operation whose x-idempotency.required is true; the other operations say why they need no key
+x-i02-permission-keys:
+  PERM-I02-001: library_circulation:loan.lend
+  PERM-I02-002: library_circulation:loan.return
+  PERM-I02-003: library_circulation:loan.override
+  PERM-I02-004: library_circulation:copy.record-lost
+  PERM-I02-005: library_circulation:copy.record-found
+  PERM-I02-006: library_circulation:copy.restore
+  PERM-I02-007: library_circulation:member.lookup
+  PERM-I02-008: library_circulation:member-loans.read
+  PERM-I02-009: library_circulation:overdue.read
+  PERM-I02-010: library_circulation:history.read
+  PERM-I02-011: library_circulation:late-entry.record
+  PERM-I02-012: library_circulation:exceptions.review
+  PERM-I02-013: library_circulation:membership.manage
+  PERM-I02-014: library_circulation:policy.manage
+  PERM-I02-015: library_circulation:audit.read
+x-i02-permission-sets:
+  any-held-i02-key:
+  - PERM-I02-001
+  - PERM-I02-002
+  - PERM-I02-003
+  - PERM-I02-004
+  - PERM-I02-005
+  - PERM-I02-006
+  - PERM-I02-007
+  - PERM-I02-008
+  - PERM-I02-009
+  - PERM-I02-010
+  - PERM-I02-011
+  - PERM-I02-012
+  - PERM-I02-013
+  - PERM-I02-014
+  - PERM-I02-015
+x-i02-admission-classes:
+  EC-A: 'authenticated: bounded in-process quota on counter failure; 503 if that is spent (AWBMS step 8 section
+    4.3). Budget: (set by owner; not yet set).'
+  EC-R: 'public read: fail open with a degraded per-process limit and a metric; 429 on a hard budget (AWBMS ADR-0011).
+    Budget: (set by owner; not yet set).'
+x-i02-limits:
+  body-class-staff: B-STD 128 KiB (AWBMS step 8 proposal)
+  body-class-public: no body (GET only)
+  deadlines: anonymous 5 s, read 10 s, write 15 s (AWBMS PRM-24 assumption)
+  paging: default 50, maximum 100 (AWBMS parameter)
+  rate-limit-values: (set by owner; not yet set)
+x-i02-rsn-map:
+- rsn: RSN-I02-01
+  code: COPY_ON_LOAN
+  http: 409
+  errorCode: RESOURCE_CONFLICT
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003, API-I02-012]
+- rsn: RSN-I02-02
+  code: COPY_NOT_LENDABLE
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-03
+  code: MEMBER_INACTIVE
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-04
+  code: LIMIT_REACHED
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-05
+  code: OVERDUE_BLOCK
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-06
+  code: NOT_AUTHORIZED
+  http: 403
+  errorCode: FORBIDDEN
+  category: security
+  carrier: status and error.code
+  exampleOperations: [API-I02-001]
+- rsn: RSN-I02-07
+  code: NOT_FOUND
+  http: 404
+  errorCode: NOT_FOUND
+  category: security
+  carrier: status and error.code
+  exampleOperations: [API-I02-001]
+- rsn: RSN-I02-08
+  code: NO_ACTIVE_LOAN
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-004, API-I02-005, API-I02-012]
+- rsn: RSN-I02-09
+  code: REQUEST_CONFLICT
+  http: 422
+  errorCode: IDEMPOTENCY_KEY_REUSED
+  category: domain
+  carrier: status and error.code
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-10
+  code: POLICY_MISSING
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-11
+  code: SESSION_ENDED
+  http: 401
+  errorCode: AUTHENTICATION_REQUIRED
+  category: security
+  carrier: status and error.code
+  exampleOperations: [API-I02-001]
+- rsn: RSN-I02-12
+  code: OPAC_RATE_LIMITED
+  http: 429
+  errorCode: RATE_LIMITED
+  category: infrastructure
+  carrier: status and error.code
+  exampleOperations: [API-I02-021]
+- rsn: RSN-I02-13
+  code: OPAC_NO_RESULT
+  http: 200
+  errorCode: null
+  category: null
+  carrier: empty items in a successful response
+  exampleOperations: [API-I02-021]
+- rsn: RSN-I02-14
+  code: OPAC_UNAVAILABLE
+  http: 503
+  errorCode: [OVERLOADED, SERVICE_UNAVAILABLE]
+  category: infrastructure
+  carrier: status and error.code
+  exampleOperations: [API-I02-021]
+- rsn: RSN-I02-15
+  code: ALREADY_ON_LOAN_TO_MEMBER
+  http: 409
+  errorCode: RESOURCE_CONFLICT
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-003]
+- rsn: RSN-I02-16
+  code: STATUS_CHANGE_NOT_ALLOWED
+  http: 422
+  errorCode: UNPROCESSABLE
+  category: domain
+  carrier: details.reason
+  exampleOperations: [API-I02-006, API-I02-007]
+x-i02-dn-map:
+  DN-I02-01:
+    api: [API-I02-001, API-I02-008]
+  DN-I02-02:
+    api: [API-I02-002]
+  DN-I02-03:
+    api: [API-I02-003]
+  DN-I02-04:
+    api: [API-I02-004]
+  DN-I02-05:
+    na: 'static catalogue: carried by x-i02-rsn-map and the ErrorDetails schema, not by an operation'
+  DN-I02-06:
+    api: [API-I02-001, API-I02-018]
+  DN-I02-07:
+    api: [API-I02-013]
+  DN-I02-08:
+    api: [API-I02-009]
+  DN-I02-09:
+    api: [API-I02-008]
+  DN-I02-10:
+    api: [API-I02-021]
+  DN-I02-11:
+    api: [API-I02-021]
+  DN-I02-12:
+    api: [API-I02-014]
+    note: session expiry warning is a host and AWBMS session concern (BLK-I02-API-03)
+  DN-I02-13:
+    api: [API-I02-014]
+  DN-I02-14:
+    api: [API-I02-012]
+  DN-I02-15: {na: 'the ApiError envelope of every operation (ApiError schema), not an operation'}
+  DN-I02-16:
+    na: 'behaviour of every operation with x-idempotency required: replay of the first 2xx response (Idempotent-Replayed
+      header)'
+  DN-I02-17:
+    api: [API-I02-021]
+    note: 429 RATE_LIMITED with Retry-After
+  DN-I02-18:
+    api: [API-I02-004, API-I02-005, API-I02-006, API-I02-007]
+    note: damaged is a status-change target only inside a return (REQ-I02-020); no operation records damage elsewhere
+x-i02-ui-map:
+  UI-I02-001:
+    api: [API-I02-001, API-I02-008, API-I02-014]
+  UI-I02-002:
+    api: [API-I02-003]
+  UI-I02-003:
+    api: [API-I02-003]
+  UI-I02-004:
+    api: [API-I02-002, API-I02-004]
+  UI-I02-005:
+    na: display component for every refusal; data is the ApiError of each operation and x-i02-rsn-map
+  UI-I02-006:
+    api: [API-I02-013, API-I02-003]
+  UI-I02-007:
+    api: [API-I02-002, API-I02-005, API-I02-006, API-I02-007]
+  UI-I02-008:
+    api: [API-I02-008]
+  UI-I02-009:
+    api: [API-I02-009]
+  UI-I02-010:
+    api: [API-I02-021]
+    note: availability part only; title search belongs to I01 (BLK-I02-API-02)
+  UI-I02-011:
+    na: consumer behaviour on timeout, 401, 409 IDEMPOTENCY_IN_FLIGHT and replay (CO-I02-02, CO-I02-05); no operation
+      of its own
+  UI-I02-012:
+    api: [API-I02-012, API-I02-013]
+x-i02-perm-map:
+  PERM-I02-001:
+    api: [API-I02-001, API-I02-002, API-I02-003]
+  PERM-I02-002:
+    api: [API-I02-002, API-I02-004]
+  PERM-I02-003:
+    api: [API-I02-003, API-I02-013]
+  PERM-I02-004:
+    api: [API-I02-002, API-I02-005]
+  PERM-I02-005:
+    api: [API-I02-002, API-I02-006, API-I02-013]
+  PERM-I02-006:
+    api: [API-I02-002, API-I02-007, API-I02-013]
+  PERM-I02-007:
+    api: [API-I02-008]
+  PERM-I02-008:
+    api: [API-I02-010]
+  PERM-I02-009:
+    api: [API-I02-009]
+  PERM-I02-010:
+    api: [API-I02-011]
+  PERM-I02-011:
+    api: [API-I02-012, API-I02-013]
+  PERM-I02-012:
+    api: [API-I02-015]
+  PERM-I02-013:
+    api: [API-I02-016, API-I02-017]
+  PERM-I02-014:
+    api: [API-I02-019, API-I02-020, API-I02-013]
+  PERM-I02-015:
+    na: alias of AWBMS audit.search filtered to I02 operations; the consumer calls the AWBMS searchAuditEvents operation,
+      so I02 defines no operation (OQ-I02-DM-07)
+  PERM-I02-016:
+    na: 'DEFERRED in the data design: no export operation; default deny; the only path is the AWBMS data-subject
+      request (REQ-I02-048)'
+  PERM-I02-017:
+    api: [API-I02-021]
+  PERM-I02-018:
+    na: operator read of member-linked data is the AWBMS operator command line (support-read), not HTTP and not
+      an I02 key
+x-i02-events:
+- id: EVT-I02-001
+  name: library.loan.opened
+  schemaVersion: 1
+  privacyClass: I
+  aggregateType: copy
+  payloadSchema: LoanOpenedPayload
+  producerAlg: [ALG-I02-002, ALG-I02-010, ALG-I02-001]
+  producerOperations: [API-I02-003, API-I02-012]
+  consumers: [library.opac-projection]
+  description: A loan was committed. Carries opaque loan, copy and title references and the copy version; no member
+    reference, no due date (INV-I02-010).
+  example:
+    id: 86c3494f-a2ad-52c0-abb4-145c8ec72c29
+    tenantId: 90d8ce7e-c0db-5978-a04b-c8b4abe00f7b
+    seq: 101
+    eventName: library.loan.opened
+    schemaVersion: 1
+    aggregateType: copy
+    aggregateKey: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+    occurredAt: '2026-12-10T08:15:00Z'
+    correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38
+    causationId: null
+    privacyClass: I
+    payload:
+      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+      titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+      entryMode: live
+      copyVersion: 4
+  envelope: {$ref: '#/components/schemas/EventEnvelope'}
+- id: EVT-I02-002
+  name: library.loan.closed
+  schemaVersion: 1
+  privacyClass: I
+  aggregateType: copy
+  payloadSchema: LoanClosedPayload
+  producerAlg: [ALG-I02-003, ALG-I02-004, ALG-I02-010]
+  producerOperations: [API-I02-004, API-I02-005, API-I02-012]
+  consumers: [library.opac-projection]
+  description: A loan was closed by a return or a lost outcome. Same privacy rule as EVT-I02-001.
+  example:
+    id: ac8ae72c-020d-530c-9a56-bbd35ddb4efb
+    tenantId: 90d8ce7e-c0db-5978-a04b-c8b4abe00f7b
+    seq: 102
+    eventName: library.loan.closed
+    schemaVersion: 1
+    aggregateType: copy
+    aggregateKey: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+    occurredAt: '2026-12-10T08:15:00Z'
+    correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38
+    causationId: null
+    privacyClass: I
+    payload:
+      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+      titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+      closeOutcome: returned_lendable
+      entryMode: live
+      copyVersion: 5
+  envelope: {$ref: '#/components/schemas/EventEnvelope'}
+- id: EVT-I02-003
+  name: library.copy.status.changed
+  schemaVersion: 1
+  privacyClass: I
+  aggregateType: copy
+  payloadSchema: CopyStatusChangedPayload
+  producerAlg: [ALG-I02-003, ALG-I02-004, ALG-I02-005, ALG-I02-006]
+  producerOperations: [API-I02-004, API-I02-005, API-I02-006, API-I02-007]
+  consumers: [library.opac-projection]
+  description: A copy status changed (damaged at return, lost, found, restored). No staff reference in the payload.
+  example:
+    id: 08c64453-eac7-5d8f-8e63-26f7b3aebb80
+    tenantId: 90d8ce7e-c0db-5978-a04b-c8b4abe00f7b
+    seq: 103
+    eventName: library.copy.status.changed
+    schemaVersion: 1
+    aggregateType: copy
+    aggregateKey: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+    occurredAt: '2026-12-10T08:15:00Z'
+    correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38
+    causationId: null
+    privacyClass: I
+    payload:
+      copyId: d3dffe2b-3029-57b2-84a7-35138d42da82
+      titleRef: 5ddcd1ac-03dc-5250-a574-f4bd38406646
+      transitionKind: restore
+      fromStatus: damaged
+      toStatus: lendable
+      copyVersion: 6
+  envelope: {$ref: '#/components/schemas/EventEnvelope'}
+- id: EVT-I02-004
+  name: library.copy.registered
+  schemaVersion: 1
+  privacyClass: I
+  aggregateType: copy
+  payloadSchema: CopyRegisteredPayload
+  producerAlg: [ALG-I02-017]
+  producerOperations: [API-I02-020]
+  consumers: [library.opac-projection]
+  description: A copy was registered; the projection recomputes its title.
+  example:
+    id: 2c423d07-ba66-59e8-bd9c-4318978f9c8f
+    tenantId: 90d8ce7e-c0db-5978-a04b-c8b4abe00f7b
+    seq: 104
+    eventName: library.copy.registered
+    schemaVersion: 1
+    aggregateType: copy
+    aggregateKey: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+    occurredAt: '2026-12-10T08:15:00Z'
+    correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38
+    causationId: null
+    privacyClass: I
+    payload:
+      copyId: bb458eee-6941-5d58-ade1-5a79cfcb4d2c
+      titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+      copyVersion: 0
+  envelope: {$ref: '#/components/schemas/EventEnvelope'}
+x-i02-consumer-obligations:
+- id: CO-I02-01
+  title: One request code per intent
+  obligation: A request code (Idempotency-Key) is generated once per user intent, kept in page memory only, reused
+    for a retry of the same request and replaced when content changes. It is not member data and holds no member
+    or copy code.
+  traces: [REQ-I02-005, REQ-I02-050, REQ-I02-045]
+- id: CO-I02-02
+  title: Report recorded only after the answer
+  obligation: A loan, return or status change is shown as recorded only after a 2xx answer; after any failure that
+    may follow the start of the request the screen shows the unknown-outcome state and offers only a retry with
+    the same key (UI-I02-011 variant B).
+  traces: [REQ-I02-026, REQ-I02-027]
+- id: CO-I02-03
+  title: Map refusals and statuses to copy
+  obligation: Map the 16 reason codes to the copy of UI-I02-005 using the table of the catalogue (status, error.code,
+    details.reason); 401 on a staff operation shows RSN-I02-11; 403 FORBIDDEN shows RSN-I02-06; never show server
+    message text as user copy.
+  traces: [REQ-I02-007, REQ-I02-060]
+- id: CO-I02-04
+  title: Keep staff data out of URLs and caches
+  obligation: Codes travel in the body, never in a URL; staff responses are no-store; member data is removed from
+    the screen when the task ends or the session ends.
+  traces: [REQ-I02-041, REQ-I02-045, REQ-I02-066]
+- id: CO-I02-05
+  title: Honour 409 in flight and Retry-After
+  obligation: On IDEMPOTENCY_IN_FLIGHT, 429 and 503 wait at least Retry-After seconds with jitter and retry with
+    the same key (AWBMS CO-10, CO-11).
+  traces: [REQ-I02-005]
+- id: CO-I02-06
+  title: Prompt for step-up
+  obligation: On STEP_UP_REQUIRED the consumer asks for step-up and repeats the same request with the same key (AWBMS
+    CO-04).
+  traces: [REQ-I02-057]
+- id: CO-I02-07
+  title: Broker session, CSRF and tenant
+  obligation: The consumer server holds the AWBMS session token; the browser holds only the consumer cookie (HttpOnly,
+    Secure, SameSite); every state-changing broker call needs a cross-site request proof; the tenant is derived
+    by the broker, never copied from user input (AWBMS CO-05, CO-06).
+  traces: [REQ-I02-003, REQ-I02-032]
+- id: CO-I02-08
+  title: Return with the loan that was seen
+  obligation: The return and lost screens send the copy and expectedLoanId from resolveCopy (null when the copy
+    shows no active loan, so that the service produces and records the refusal); a NO_ACTIVE_LOAN answer asks the
+    librarian to rescan.
+  traces: [REQ-I02-017, REQ-I02-068]
+- id: CO-I02-09
+  title: Do not announce member lists
+  obligation: A screen that shows the overdue list or a member's loans carries the bystander warning (MSG-I02-27)
+    and does not poll.
+  traces: [REQ-I02-062]
+- id: CO-I02-10
+  title: Fetch OPAC availability at request time
+  obligation: Availability is never baked into a static build, a pre-rendered page or a CDN rule that the contract
+    does not allow; it is fetched when the visitor asks.
+  traces: [REQ-I02-034, REQ-I02-035]
+- id: CO-I02-11
+  title: OPAC shows only allowed fields
+  obligation: The OPAC page renders availability flag, count, shelf and the projection time, and requests nothing
+    else; it never sends a tenant parameter and never calls a staff operation.
+  traces: [REQ-I02-033, REQ-I02-034]
+- id: CO-I02-12
+  title: OPAC messages without detail
+  obligation: 429 shows RSN-I02-12 and honours Retry-After; an empty list shows RSN-I02-13; 5xx or a network failure
+    shows RSN-I02-14; no internal text is shown.
+  traces: [REQ-I02-064]
+- id: CO-I02-13
+  title: Do not widen CORS or origins
+  obligation: A browser calls only the public operation, only from the school's registered origin; staff operations
+    have no browser origin (AWBMS CO-17).
+  traces: [REQ-I02-032]
+x-i02-candidate-decisions:
+- id: CD-I02-API-07
+  title: A return or lost request names the copy and the loan the screen saw, expectedLoanId (OQ-I02-18 option 1b,
+    CANDIDATE, flagged for the owner)
+- id: CD-I02-API-03
+  title: Local I02 reason code travels in error.details.reason; error.code is always an existing AWBMS code
+paths:
+  /api/v1/library/members/resolve:
+    post:
+      operationId: resolveMember
+      summary: Resolve a scanned member code to a minimal member summary
+      description: Step 1 of lending. Read through POST so that the code travels in the body, never in a URL (DR-I02-11).
+        Does not write a lookup record (the card was presented).
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-001
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-001]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 009, 010, 014, 051, 060, 062
+        thr: 002, 016, 020, 030
+        ui: '001'
+        tbl: 001, 002, 004
+        alg: 002, 007
+        tst: 009, 014, 051, 062; DM-022, 033; API-010, 011, 031, 035
+      x-emits: []
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-07]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResolveMemberRequest'}
+            examples:
+              default:
+                summary: Active member
+                value: {memberCode: MEM-A001}
+              suspended_member:
+                summary: Suspended member
+                value: {memberCode: MEM-C001}
+              unknown_code:
+                summary: Unknown code
+                value: {memberCode: MEM-X999}
+      responses:
+        '200':
+          description: The member summary.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/MemberSummary'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                active:
+                  summary: Active member
+                  x-request: default
+                  value:
+                    success: true
+                    data:
+                      membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf
+                      displayName: Siswa Contoh A
+                      categoryCode: SISWA
+                      categoryLabel: Siswa
+                      status: active
+                      activeLoanCount: 1
+                      loanLimit: 3
+                      policyConfigured: true
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                suspended:
+                  summary: Suspended member (lend would be refused MEMBER_INACTIVE; a return is still accepted)
+                  x-request: suspended_member
+                  value:
+                    success: true
+                    data:
+                      membershipId: 85320964-29c9-5ffe-b06e-31b00a587840
+                      displayName: Siswa Contoh C
+                      categoryCode: SISWA
+                      categoryLabel: Siswa
+                      status: suspended
+                      activeLoanCount: 0
+                      loanLimit: 3
+                      policyConfigured: true
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: 'NOT_FOUND_NEUTRAL (RSN-I02-07): unknown code, or a code of another school.'
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                not_found:
+                  summary: NOT_FOUND
+                  x-request: unknown_code
+                  value:
+                    success: false
+                    error: {code: NOT_FOUND, message: The requested resource was not found., category: security}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/copies/resolve:
+    post:
+      operationId: resolveCopy
+      summary: Resolve a scanned copy code to a copy summary
+      description: Used by the return screen and the copy status screen. Returns no borrower. The loanId of the
+        active loan is what a return or lost request names.
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-002
+      x-actor: H
+      x-permission:
+        mode: any
+        ids: [PERM-I02-001, PERM-I02-002, PERM-I02-004, PERM-I02-005, PERM-I02-006]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 001, 008, 019 to 021
+        thr: 014, 020
+        ui: 004, 007
+        tbl: 005, 006
+        alg: 003, 004
+        tst: 008, 019, 032; API-010, 031
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04, CO-I02-07]
+      x-permission-note: Any one of the listed keys is enough; the data shown is the same for each.
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResolveCopyRequest'}
+            examples:
+              default:
+                summary: Copy on loan
+                value: {copyCode: E-001}
+              available:
+                summary: Available copy
+                value: {copyCode: E-004}
+              damaged:
+                summary: Damaged copy
+                value: {copyCode: E-003}
+              unknown_code:
+                summary: Unknown code
+                value: {copyCode: E-999}
+      responses:
+        '200':
+          description: The copy summary.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/CopySummary'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                on_loan:
+                  summary: Copy with an active loan
+                  x-request: default
+                  value:
+                    success: true
+                    data:
+                      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                      copyCode: E-001
+                      titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+                      titleDisplay: Kisah Awan
+                      status: lendable
+                      lendable: false
+                      activeLoan: {loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276, dueOn: '2026-12-17', daysLate: 0}
+                      shelfLocation: A
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                available:
+                  summary: Available copy
+                  x-request: available
+                  value:
+                    success: true
+                    data:
+                      copyId: bc08d086-c6fe-5950-8a1f-3fe7217f2705
+                      copyCode: E-004
+                      titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+                      titleDisplay: Kisah Awan
+                      status: lendable
+                      lendable: true
+                      activeLoan: null
+                      shelfLocation: A
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                damaged:
+                  summary: Damaged copy
+                  x-request: damaged
+                  value:
+                    success: true
+                    data:
+                      copyId: d3dffe2b-3029-57b2-84a7-35138d42da82
+                      copyCode: E-003
+                      titleRef: 5ddcd1ac-03dc-5250-a574-f4bd38406646
+                      titleDisplay: Cerita Hujan
+                      status: damaged
+                      lendable: false
+                      activeLoan: null
+                      shelfLocation: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: NOT_FOUND_NEUTRAL (RSN-I02-07).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                not_found:
+                  summary: NOT_FOUND
+                  x-request: unknown_code
+                  value:
+                    success: false
+                    error: {code: NOT_FOUND, message: The requested resource was not found., category: security}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/loans:
+    post:
+      operationId: lendCopy
+      summary: Lend one copy to one member
+      description: Records one loan, its audit entry, its outbox event and the idempotency completion in one transaction
+        (ALG-I02-002). The member limit and overdue refusals are overridable with a coded reason and PERM-I02-003;
+        every other refusal is not.
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-003
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-001]
+        conditional:
+          when: overrideReasonCode is present
+          ids: [PERM-I02-003]
+      x-idempotency: {required: true}
+      x-rsn:
+      - RSN-I02-01
+      - RSN-I02-02
+      - RSN-I02-03
+      - RSN-I02-04
+      - RSN-I02-05
+      - RSN-I02-06
+      - RSN-I02-07
+      - RSN-I02-09
+      - RSN-I02-10
+      - RSN-I02-11
+      - RSN-I02-15
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 001 to 014, 026, 029, 030, 041, 050, 051, 059, 060, 067
+        thr: 006, 008, 012 to 014, 029, 030
+        ui: 001 to 003, 005, 006, 011
+        tbl: 001, 002, 004 to 006
+        alg: 001, 002, 007, 008
+        tst: 001, 005 to 013, 059, 067; DM-001, 007, 008, 035; API-001 to 011, 016, 031 to 035, 039, 040
+      x-emits: [EVT-I02-001]
+      x-consumer-obligations: [CO-I02-01, CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06, CO-I02-07]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LendRequest'}
+            examples:
+              default:
+                summary: Lend E-001 to Siswa Contoh A
+                value: {membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf, copyCode: E-001}
+              member_at_limit:
+                summary: Member at the limit
+                value: {membershipId: 5bc81542-8bfd-5b13-9d5e-356aeb7e016c, copyCode: E-001}
+              overdue_member:
+                summary: Member with overdue loans
+                value: {membershipId: e58496f6-06ff-5b2b-82a6-c0bd1d4d09a8, copyCode: E-001}
+              override:
+                summary: Override with a coded reason (new key)
+                value:
+                  membershipId: 5bc81542-8bfd-5b13-9d5e-356aeb7e016c
+                  copyCode: E-001
+                  overrideReasonCode: CONTOH_A
+              copy_on_loan:
+                summary: E-002 is on loan to another member
+                value: {membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf, copyCode: E-002}
+              same_member_on_loan:
+                summary: E-002 is on loan to this member
+                value: {membershipId: d07e1274-a745-5b6b-a273-fbb1cf0e8f27, copyCode: E-002}
+              inactive_member:
+                summary: Suspended member
+                value: {membershipId: 85320964-29c9-5ffe-b06e-31b00a587840, copyCode: E-001}
+              copy_not_lendable:
+                summary: Damaged copy
+                value: {membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf, copyCode: E-003}
+              policy_missing:
+                summary: Category without configured policy
+                value: {membershipId: 020b5c10-b40c-573f-bc51-d8cf506a0542, copyCode: E-001}
+              unknown_copy:
+                summary: Unknown copy code
+                value: {membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf, copyCode: E-999}
+              different_content:
+                summary: Same key as default, different copy
+                value: {membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf, copyCode: E-004}
+      responses:
+        '201':
+          description: Recorded. The loan exists and is durably stored.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/LoanOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyCode: E-001
+                      titleDisplay: Kisah Awan
+                      dueOn: '2026-12-17'
+                      entryMode: live
+                      overrideApplied: false
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                replay:
+                  summary: 'Idempotent replay (header Idempotent-Replayed: true)'
+                  x-request: default
+                  x-headers: {Idempotent-Replayed: 'true'}
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyCode: E-001
+                      titleDisplay: Kisah Awan
+                      dueOn: '2026-12-17'
+                      entryMode: live
+                      overrideApplied: false
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                override_applied:
+                  summary: Overridden refusal, recorded with its reason
+                  x-request: override
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyCode: E-001
+                      titleDisplay: Kisah Awan
+                      dueOn: '2026-12-17'
+                      entryMode: live
+                      overrideApplied: true
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '409':
+          description: RESOURCE_CONFLICT (RSN-I02-01, RSN-I02-15) or CONFLICT_IN_FLIGHT. Never overridable.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                copy_on_loan:
+                  summary: COPY_ON_LOAN
+                  x-request: copy_on_loan
+                  value:
+                    success: false
+                    error:
+                      code: RESOURCE_CONFLICT
+                      message: The request conflicts with the current state of the resource.
+                      category: domain
+                      details: {reason: COPY_ON_LOAN, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                already_on_loan_to_member:
+                  summary: ALREADY_ON_LOAN_TO_MEMBER
+                  x-request: same_member_on_loan
+                  value:
+                    success: false
+                    error:
+                      code: RESOURCE_CONFLICT
+                      message: The request conflicts with the current state of the resource.
+                      category: domain
+                      details: {reason: ALREADY_ON_LOAN_TO_MEMBER, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_in_flight:
+                  summary: IDEMPOTENCY_IN_FLIGHT
+                  x-request: default
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_IN_FLIGHT
+                      message: The same request is still being processed.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '422':
+          description: UNPROCESSABLE (RSN-I02-02, 03, 04, 05, 10) or CONFLICT_KEY_REUSED (RSN-I02-09). overridable
+            is true only for LIMIT_REACHED and OVERDUE_BLOCK.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                limit_reached:
+                  summary: LIMIT_REACHED
+                  x-request: member_at_limit
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: LIMIT_REACHED, overridable: true}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                overdue_block:
+                  summary: OVERDUE_BLOCK
+                  x-request: overdue_member
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: OVERDUE_BLOCK, overridable: true}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                member_inactive:
+                  summary: MEMBER_INACTIVE
+                  x-request: inactive_member
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: MEMBER_INACTIVE, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                copy_not_lendable:
+                  summary: COPY_NOT_LENDABLE
+                  x-request: copy_not_lendable
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: COPY_NOT_LENDABLE, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                policy_missing:
+                  summary: POLICY_MISSING
+                  x-request: policy_missing
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: POLICY_MISSING, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_reused:
+                  summary: REQUEST_CONFLICT
+                  x-request: different_content
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: The idempotency key was already used with different content.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '404':
+          description: 'NOT_FOUND_NEUTRAL (RSN-I02-07): unknown copy or membership, or one of another school.'
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                not_found:
+                  summary: NOT_FOUND
+                  x-request: unknown_copy
+                  value:
+                    success: false
+                    error: {code: NOT_FOUND, message: The requested resource was not found., category: security}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '403':
+          description: 'DENY_AUTHZ (RSN-I02-06): not allowed to lend, or an override reason sent without PERM-I02-003.'
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                forbidden:
+                  summary: FORBIDDEN
+                  x-request: override
+                  value:
+                    success: false
+                    error: {code: FORBIDDEN, message: The operation is not permitted., category: security}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequestIdempotent'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/copies/{copyId}/return:
+    post:
+      operationId: returnCopy
+      summary: Return a copy, naming the loan the screen saw
+      description: 'Closes the active loan of the copy exactly once (ALG-I02-003), and only when it is the loan
+        in expectedLoanId. A copy with no active loan, or with another active loan, is refused NO_ACTIVE_LOAN and
+        the refusal is recorded (REQ-I02-017, 030). Expecting a loan is the candidate answer to OQ-I02-18 (option
+        1b): a repeat that arrives after the key retention period and after the copy was lent again expects a closed
+        loan and cannot close the new one. No membership field is read or accepted (REQ-I02-018).'
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-004
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-002]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-08, RSN-I02-09, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 015 to 020, 026, 029, 030, 050, 058, 060, 062, 067, 068
+        thr: 006, 008, 013
+        ui: 004, 011
+        tbl: 005 to 007
+        alg: 003, 008
+        tst: 015 to 020, 058, 068; DM-010, 045; API-005, 012 to 017, 020, 033, 039, 041
+      x-emits: [EVT-I02-002, EVT-I02-003]
+      x-consumer-obligations: [CO-I02-01, CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06, CO-I02-07, CO-I02-08]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/CopyId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReturnRequest'}
+            examples:
+              lendable:
+                summary: Returned in good condition
+                value: {condition: lendable, expectedLoanId: f1174758-eca9-5afb-8ed0-b2b7443fe276}
+              damaged:
+                summary: Returned damaged
+                value: {condition: damaged, expectedLoanId: f1174758-eca9-5afb-8ed0-b2b7443fe276}
+              no_active_loan:
+                summary: The screen saw no active loan for the copy
+                value: {condition: lendable, expectedLoanId: null}
+              stale_loan:
+                summary: 'Stale repeat: the copy was lent again after this loan closed'
+                value: {condition: lendable, expectedLoanId: 7311406a-3814-5705-b320-71bedb5fa15b}
+              different_content:
+                summary: Same key as the lendable request, different condition
+                value: {condition: damaged, expectedLoanId: f1174758-eca9-5afb-8ed0-b2b7443fe276}
+      responses:
+        '200':
+          description: Closed once; the copy status follows the recorded condition.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/ReturnOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: lendable
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                      copyCode: E-001
+                      titleDisplay: Kisah Awan
+                      closeOutcome: returned_lendable
+                      copyStatus: lendable
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                replay:
+                  summary: 'Idempotent replay (header Idempotent-Replayed: true)'
+                  x-request: lendable
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  x-headers: {Idempotent-Replayed: 'true'}
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                      copyCode: E-001
+                      titleDisplay: Kisah Awan
+                      closeOutcome: returned_lendable
+                      copyStatus: lendable
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                damaged:
+                  summary: Returned damaged; copy not lendable
+                  x-request: damaged
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                      copyCode: E-001
+                      titleDisplay: Kisah Awan
+                      closeOutcome: returned_damaged
+                      copyStatus: damaged
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '409': {$ref: '#/components/responses/InFlight'}
+        '422':
+          description: 'UNPROCESSABLE NO_ACTIVE_LOAN (RSN-I02-08): the copy has no active loan (never lent, returned,
+            or closed lost), or its active loan is not the expected one (stale repeat); or CONFLICT_KEY_REUSED (RSN-I02-09).'
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                no_active_loan:
+                  summary: NO_ACTIVE_LOAN
+                  x-request: no_active_loan
+                  x-parameters: {copyId: bc08d086-c6fe-5950-8a1f-3fe7217f2705}
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: NO_ACTIVE_LOAN, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                stale_loan:
+                  summary: NO_ACTIVE_LOAN
+                  x-request: stale_loan
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: NO_ACTIVE_LOAN, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_reused:
+                  summary: REQUEST_CONFLICT
+                  x-request: different_content
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: The idempotency key was already used with different content.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequestIdempotent'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/copies/{copyId}/lost:
+    post:
+      operationId: recordCopyLost
+      summary: Record a copy with an active loan as lost
+      description: Closes the active loan of the copy, when it is the expected loan, with a lost outcome and makes
+        the copy not lendable (ALG-I02-004). A copy with no active loan is refused NO_ACTIVE_LOAN and the refusal
+        is recorded. No amount, fee or payment exists (REQ-I02-024).
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-005
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-004]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-08, RSN-I02-09, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 021, 024, 029, 030, 050
+        thr: 011, 034
+        ui: 007, 011
+        tbl: 005 to 007
+        alg: 004, 008
+        tst: 021, 024; DM-034; API-005, 017, 041
+      x-emits: [EVT-I02-002, EVT-I02-003]
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06, CO-I02-08]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/CopyId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LostRequest'}
+            examples:
+              default:
+                summary: Confirmed on the screen
+                value: {expectedLoanId: f1174758-eca9-5afb-8ed0-b2b7443fe276}
+              no_active_loan:
+                summary: The screen saw no active loan for the copy
+                value: {expectedLoanId: null}
+      responses:
+        '200':
+          description: Closed with outcome lost.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/LostOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                      copyCode: E-001
+                      closeOutcome: lost
+                      copyStatus: lost
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                replay:
+                  summary: Idempotent replay
+                  x-request: default
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  x-headers: {Idempotent-Replayed: 'true'}
+                  value:
+                    success: true
+                    data:
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                      copyCode: E-001
+                      closeOutcome: lost
+                      copyStatus: lost
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '409': {$ref: '#/components/responses/InFlight'}
+        '422':
+          description: NO_ACTIVE_LOAN (RSN-I02-08) or CONFLICT_KEY_REUSED (RSN-I02-09).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                no_active_loan:
+                  summary: NO_ACTIVE_LOAN
+                  x-request: no_active_loan
+                  x-parameters: {copyId: bc08d086-c6fe-5950-8a1f-3fe7217f2705}
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: NO_ACTIVE_LOAN, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_reused:
+                  summary: REQUEST_CONFLICT
+                  x-request: default
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: The idempotency key was already used with different content.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequestIdempotent'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/copies/{copyId}/found:
+    post:
+      operationId: recordCopyFound
+      summary: Record a lost copy as found
+      description: Does not reopen the closed loan and does not make the copy lendable (ALG-I02-005, REQ-I02-058).
+        Refused STATUS_CHANGE_NOT_ALLOWED unless the copy is recorded lost.
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-006
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-005]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-09, RSN-I02-11, RSN-I02-16]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 029, 030, 058, 069
+        thr: '034'
+        ui: '007'
+        tbl: 003, 005, 007
+        alg: 005, 009
+        tst: 058, 069; DM-012, 037; API-005, 017, 018
+      x-emits: [EVT-I02-003]
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-05, CO-I02-06]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/CopyId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReasonOnlyRequest'}
+            examples:
+              default:
+                summary: Reason from the restore_or_found list
+                value: {reasonCode: CONTOH_B}
+      responses:
+        '200':
+          description: Recorded as found.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/CopyStatusOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  value:
+                    success: true
+                    data: {copyId: 4e9e890f-38d8-5dbc-ad0b-6b4d60ef8081, copyCode: E-005, status: found}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                replay:
+                  summary: Idempotent replay
+                  x-request: default
+                  x-headers: {Idempotent-Replayed: 'true'}
+                  value:
+                    success: true
+                    data: {copyId: 4e9e890f-38d8-5dbc-ad0b-6b4d60ef8081, copyCode: E-005, status: found}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '409': {$ref: '#/components/responses/InFlight'}
+        '422':
+          description: STATUS_CHANGE_NOT_ALLOWED (RSN-I02-16) or CONFLICT_KEY_REUSED (RSN-I02-09).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                status_change_not_allowed:
+                  summary: STATUS_CHANGE_NOT_ALLOWED
+                  x-request: default
+                  x-parameters: {copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba}
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: STATUS_CHANGE_NOT_ALLOWED, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_reused:
+                  summary: REQUEST_CONFLICT
+                  x-request: default
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: The idempotency key was already used with different content.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequestIdempotent'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/copies/{copyId}/restore:
+    post:
+      operationId: restoreCopy
+      summary: Make a damaged or found copy lendable again
+      description: 'Needs a coded reason (ALG-I02-006). A lost copy that has not been recorded found is refused
+        STATUS_CHANGE_NOT_ALLOWED (strict two-step, OQ-I02-15). Candidate privileged operation: STEP_UP_REQUIRED
+        may apply (OQ-I02-DM-04).'
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-007
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-006]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-09, RSN-I02-11, RSN-I02-16]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 029, 030, 057, 069
+        thr: '034'
+        ui: '007'
+        tbl: 003, 005, 007
+        alg: 006, 009
+        tst: 057, 069; DM-012, 037; API-005, 017 to 019
+      x-emits: [EVT-I02-003]
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/CopyId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReasonOnlyRequest'}
+            examples:
+              default:
+                summary: Reason from the restore_or_found list
+                value: {reasonCode: CONTOH_B}
+      responses:
+        '200':
+          description: Lendable again.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/CopyStatusOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  x-parameters: {copyId: d3dffe2b-3029-57b2-84a7-35138d42da82}
+                  value:
+                    success: true
+                    data: {copyId: d3dffe2b-3029-57b2-84a7-35138d42da82, copyCode: E-003, status: lendable}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                replay:
+                  summary: Idempotent replay
+                  x-request: default
+                  x-parameters: {copyId: d3dffe2b-3029-57b2-84a7-35138d42da82}
+                  x-headers: {Idempotent-Replayed: 'true'}
+                  value:
+                    success: true
+                    data: {copyId: d3dffe2b-3029-57b2-84a7-35138d42da82, copyCode: E-003, status: lendable}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '409': {$ref: '#/components/responses/InFlight'}
+        '422':
+          description: STATUS_CHANGE_NOT_ALLOWED (RSN-I02-16) or CONFLICT_KEY_REUSED (RSN-I02-09).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                status_change_not_allowed:
+                  summary: STATUS_CHANGE_NOT_ALLOWED
+                  x-request: default
+                  x-parameters: {copyId: 4e9e890f-38d8-5dbc-ad0b-6b4d60ef8081}
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: STATUS_CHANGE_NOT_ALLOWED, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_reused:
+                  summary: REQUEST_CONFLICT
+                  x-request: default
+                  x-parameters: {copyId: d3dffe2b-3029-57b2-84a7-35138d42da82}
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: The idempotency key was already used with different content.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequestIdempotent'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/ForbiddenStepUp'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/members/lookup:
+    post:
+      operationId: lookupMember
+      summary: Find a member without a card by a designated key
+      description: Exact match only, own school only, never a partial browse (ALG-I02-015). Records actor, time
+        and key type, never the key value (REQ-I02-056). A key type the school has not enabled is answered NOT_FOUND.
+      tags: [staff-supervision]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-008
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-007]
+      x-idempotency:
+        required: false
+        reason: no business effect; each call appends a lookup record and an audit row without the key value
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A (stricter I02 sub-budget, candidate)
+      x-trace:
+        req: 009, 037, 055, 056
+        thr: 002, 033
+        ui: 008
+        tbl: 001, 004, 009
+        alg: '015'
+        tst: 055, 056; DM-029; API-021
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04, CO-I02-07]
+      x-recorded: lookup record and audit row without the key value
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LookupRequest'}
+            examples:
+              default:
+                summary: Exact member code
+                value: {keyType: member_code, key: MEM-A001}
+              undesignated_key:
+                summary: Key type not enabled for the school
+                value: {keyType: member_name, key: Siswa Contoh A}
+      responses:
+        '200':
+          description: The member summary.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/MemberSummary'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                found:
+                  summary: Found
+                  x-request: default
+                  value:
+                    success: true
+                    data:
+                      membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf
+                      displayName: Siswa Contoh A
+                      categoryCode: SISWA
+                      categoryLabel: Siswa
+                      status: active
+                      activeLoanCount: 1
+                      loanLimit: 3
+                      policyConfigured: true
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404':
+          description: 'NOT_FOUND_NEUTRAL (RSN-I02-07): no match, another school''s member, or a key type that is
+            not enabled.'
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                not_found:
+                  summary: NOT_FOUND
+                  x-request: undesignated_key
+                  value:
+                    success: false
+                    error: {code: NOT_FOUND, message: The requested resource was not found., category: security}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/loans/overdue:
+    get:
+      operationId: listOverdueLoans
+      summary: List the school's overdue loans
+      description: Own school only, derived from the session (DEC-008). Overdue is derived in the school-local day
+        (REQ-I02-022). Cursor paging; the opening is audited without members (REQ-I02-061, candidate under OQ-I02-10
+        option 1).
+      tags: [staff-supervision]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-009
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-009]
+      x-idempotency:
+        required: false
+        reason: no business effect; each opening appends an audit row without members (candidate, OQ-I02-10)
+      x-rsn: [RSN-I02-06, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 022, 023, 032, 061
+        thr: 014, 016, 017
+        ui: 009
+        tbl: 004, 006
+        alg: '013'
+        tst: 022, 023, 061; DM-027; API-022
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04, CO-I02-07, CO-I02-09]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: A page of overdue loans.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/OverdueLoanList'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                page:
+                  summary: One page
+                  value:
+                    success: true
+                    data:
+                      items:
+                      - loanId: 2a76549a-4929-5588-8d8f-458fae1708db
+                        copyCode: E-006
+                        titleDisplay: Cerita Hujan
+                        dueOn: '2026-12-03'
+                        daysLate: 7
+                        memberDisplayName: Guru Contoh A
+                      total: 1
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                empty:
+                  summary: No overdue loans
+                  value:
+                    success: true
+                    data:
+                      items: []
+                      total: 0
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/memberships/{membershipId}/active-loans:
+    get:
+      operationId: listMemberActiveLoans
+      summary: List a member's active loans
+      description: Active loans only, never closed loans (REQ-I02-037 governs history). Not recorded under OQ-I02-10
+        option 1. Answers NOT_FOUND for a membership of another school.
+      tags: [staff-supervision]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-010
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-008]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: '065'
+        thr: 017, 036
+        ui: none
+        tbl: 004, 006
+        alg: '013'
+        tst: 065; DM-042; API-023
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04, CO-I02-07]
+      x-ui-gap: no screen in step 4 shows this list (SOP-I02-04 case H needs it)
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/MembershipId'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: The member's active loans.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/ActiveLoanList'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                page:
+                  summary: One loan
+                  value:
+                    success: true
+                    data:
+                      items:
+                      - loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                        copyCode: E-001
+                        titleDisplay: Kisah Awan
+                        dueOn: '2026-12-17'
+                        daysLate: 0
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/memberships/{membershipId}/loan-history:
+    get:
+      operationId: listMemberLoanHistory
+      summary: List a member's closed loans
+      description: Granted only to roles the school designates (PAR-I02-06). Each view is audited with actor and
+        time (REQ-I02-053; whether a member reference is also kept is OQP-I02-08).
+      tags: [staff-supervision]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-011
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-010]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: 037, 044, 053
+        thr: 004, 017, 018
+        ui: none
+        tbl: '006'
+        alg: '013'
+        tst: 037, 053; DM-028; API-024
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04, CO-I02-07]
+      x-ui-gap: no screen in step 4 shows this list
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/MembershipId'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: The member's closed loans.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/LoanHistoryList'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                page:
+                  summary: One closed loan
+                  value:
+                    success: true
+                    data:
+                      items:
+                      - loanId: 5643cbe6-fa2b-54b9-b3b6-8bc987882010
+                        copyCode: E-004
+                        titleDisplay: Kisah Awan
+                        loanStartOn: '2026-11-20'
+                        closedOn: '2026-11-27'
+                        closeOutcome: returned_lendable
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+  /api/v1/library/late-entries:
+    post:
+      operationId: recordLateEntry
+      summary: Enter a marked late loan or return after an outage
+      description: Same checks as a live loan or return, with an actual time and a coded late-entry reason (ALG-I02-010).
+        A late loan for a copy that has an active loan is refused COPY_ON_LOAN; a late return names the copy and
+        the expected loan like a live return.
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-012
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-011]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-01, RSN-I02-06, RSN-I02-07, RSN-I02-08, RSN-I02-09, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 001, 028 to 030
+        thr: '007'
+        ui: '012'
+        tbl: 003, 006
+        alg: '010'
+        tst: 028; DM-018; API-005, 025
+      x-emits: [EVT-I02-001, EVT-I02-002]
+      x-consumer-obligations: [CO-I02-01, CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06, CO-I02-07]
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/LateEntryRequest'}
+            examples:
+              late_loan:
+                summary: Late loan
+                value:
+                  kind: loan
+                  membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf
+                  copyCode: E-004
+                  actualAt: '2026-12-09T09:30:00Z'
+                  reasonCode: CONTOH_C
+              late_return:
+                summary: Late return
+                value:
+                  kind: return
+                  copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                  expectedLoanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                  condition: lendable
+                  actualAt: '2026-12-09T10:15:00Z'
+                  reasonCode: CONTOH_C
+              copy_on_loan:
+                summary: Copy has an active loan
+                value:
+                  kind: loan
+                  membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf
+                  copyCode: E-002
+                  actualAt: '2026-12-09T09:30:00Z'
+                  reasonCode: CONTOH_C
+              late_return_closed:
+                summary: Late return of a loan that is already closed
+                value:
+                  kind: return
+                  copyId: ab2bd3b1-74a8-500a-ace7-7ac4b3ca00ba
+                  expectedLoanId: 7311406a-3814-5705-b320-71bedb5fa15b
+                  condition: lendable
+                  actualAt: '2026-12-09T10:15:00Z'
+                  reasonCode: CONTOH_C
+              different_content:
+                summary: Same key as late_loan, different copy
+                value:
+                  kind: loan
+                  membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf
+                  copyCode: E-005
+                  actualAt: '2026-12-09T09:30:00Z'
+                  reasonCode: CONTOH_C
+              future_time:
+                summary: Actual time after server time
+                value:
+                  kind: loan
+                  membershipId: a9921764-b11a-5a8b-b020-d9769f1e7baf
+                  copyCode: E-004
+                  actualAt: '2027-12-09T09:30:00Z'
+                  reasonCode: CONTOH_C
+      responses:
+        '201':
+          description: Recorded as a late entry.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/LateEntryOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: Late loan
+                  x-request: late_loan
+                  value:
+                    success: true
+                    data:
+                      kind: loan
+                      loanId: edce7bbe-5cfa-55cf-a3ae-2168831f7ce3
+                      copyCode: E-004
+                      dueOn: '2026-12-17'
+                      copyStatus: lendable
+                      entryMode: late
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                replay:
+                  summary: Idempotent replay
+                  x-request: late_loan
+                  x-headers: {Idempotent-Replayed: 'true'}
+                  value:
+                    success: true
+                    data:
+                      kind: loan
+                      loanId: edce7bbe-5cfa-55cf-a3ae-2168831f7ce3
+                      copyCode: E-004
+                      dueOn: '2026-12-17'
+                      copyStatus: lendable
+                      entryMode: late
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                late_return:
+                  summary: Late return
+                  x-request: late_return
+                  value:
+                    success: true
+                    data:
+                      kind: return
+                      loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                      copyCode: E-001
+                      dueOn: null
+                      copyStatus: lendable
+                      entryMode: late
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400':
+          description: 'INVALID: validation failed (including an actual time after the server time or before the
+            allowed back-dating, PRM-I02-05), or a missing Idempotency-Key.'
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                validation_failed:
+                  summary: VALIDATION_FAILED
+                  x-request: future_time
+                  value:
+                    success: false
+                    error:
+                      code: VALIDATION_FAILED
+                      message: The request is invalid.
+                      category: validation
+                      details:
+                        fields:
+                        - {pointer: /actualAt, code: out_of_range}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_required:
+                  summary: IDEMPOTENCY_KEY_REQUIRED
+                  x-request: late_loan
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REQUIRED
+                      message: An Idempotency-Key header is required for this operation.
+                      category: validation
+                      details:
+                        fields:
+                        - {pointer: /headers/Idempotency-Key, code: required}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '409':
+          description: RESOURCE_CONFLICT COPY_ON_LOAN (RSN-I02-01) or CONFLICT_IN_FLIGHT.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                copy_on_loan:
+                  summary: COPY_ON_LOAN
+                  x-request: copy_on_loan
+                  value:
+                    success: false
+                    error:
+                      code: RESOURCE_CONFLICT
+                      message: The request conflicts with the current state of the resource.
+                      category: domain
+                      details: {reason: COPY_ON_LOAN, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_in_flight:
+                  summary: IDEMPOTENCY_IN_FLIGHT
+                  x-request: late_loan
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_IN_FLIGHT
+                      message: The same request is still being processed.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '422':
+          description: NO_ACTIVE_LOAN (RSN-I02-08) for a late return whose expected loan is not the active loan
+            of the copy, or CONFLICT_KEY_REUSED (RSN-I02-09).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ApiError'}
+              examples:
+                no_active_loan:
+                  summary: NO_ACTIVE_LOAN
+                  x-request: late_return_closed
+                  value:
+                    success: false
+                    error:
+                      code: UNPROCESSABLE
+                      message: The request was refused by a library rule.
+                      category: domain
+                      details: {reason: NO_ACTIVE_LOAN, overridable: false}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                idempotency_key_reused:
+                  summary: REQUEST_CONFLICT
+                  x-request: different_content
+                  value:
+                    success: false
+                    error:
+                      code: IDEMPOTENCY_KEY_REUSED
+                      message: The idempotency key was already used with different content.
+                      category: domain
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/reason-codes:
+    get:
+      operationId: listReasonCodes
+      summary: List the school's active coded reasons for one list
+      description: Feeds the exception dialog and the late-entry and restore screens (DN-I02-07). Retired codes
+        are not listed. Values are set by the school (PAR-I02-07, 08, 11); examples are placeholders.
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-013
+      x-actor: H
+      x-permission:
+        mode: any
+        ids: [PERM-I02-003, PERM-I02-005, PERM-I02-006, PERM-I02-011, PERM-I02-014]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 012, 028, 057
+        thr: '012'
+        ui: 006, 007, 012
+        tbl: '003'
+        alg: 002, 010, 016
+        tst: 012, 028, 057; API-008
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04]
+      x-permission-note: Any one of the listed keys is enough.
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/ListKind'}
+      responses:
+        '200':
+          description: The active codes of the list.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/ReasonCodeList'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                override:
+                  summary: Override list
+                  x-parameters: {listKind: override}
+                  value:
+                    success: true
+                    data:
+                      listKind: override
+                      items:
+                      - {code: CONTOH_A, label: Alasan contoh A, status: active}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/context:
+    get:
+      operationId: getLibraryContext
+      summary: Read the school name and the caller's I02 permission keys
+      description: CANDIDATE. Lets a screen show or disable controls (DR-I02-04). The server still decides on every
+        request. Whether the AWBMS session introspection can carry this instead is open (BLK-I02-API-03).
+      tags: [staff-desk]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-014
+      x-actor: H
+      x-permission: {mode: any-held, set: any-held-i02-key}
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-11]
+      x-status: complete
+      x-admission-class: EC-A
+      x-trace:
+        req: 003, 046
+        thr: 001, 003
+        ui: 001, 005, 006
+        tbl: none
+        alg: none
+        tst: 003, 046; API-011, 038
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04]
+      x-permission-note: Allowed for a principal that holds at least one I02 key; returns only the caller's own
+        flags.
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      responses:
+        '200':
+          description: The context.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/LibraryContext'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                librarian:
+                  summary: Librarian
+                  value:
+                    success: true
+                    data:
+                      schoolDisplayName: SD Contoh Satu
+                      permissionKeys:
+                      - loan.lend
+                      - loan.return
+                      - loan.override
+                      - copy.record-lost
+                      - member.lookup
+                      - member-loans.read
+                      - overdue.read
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /api/v1/library/exceptions:
+    get:
+      operationId: listExceptions
+      summary: List overrides and late entries for review
+      description: After-the-fact review without member names or member references (THR-I02-012, REQ-I02-029).
+      tags: [staff-supervision]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-015
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-012]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: 012, 029
+        thr: 012, 029
+        ui: none
+        tbl: '006'
+        alg: 002, 010
+        tst: 012; DM-042; API-008
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04, CO-I02-07]
+      x-ui-gap: no screen in step 4 shows this list
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/ExceptionKind'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: A page of exceptions.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/ExceptionList'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                page:
+                  summary: One override
+                  value:
+                    success: true
+                    data:
+                      items:
+                      - kind: override
+                        loanId: f1174758-eca9-5afb-8ed0-b2b7443fe276
+                        occurredOn: '2026-12-10'
+                        reasonCode: CONTOH_A
+                        actorRef: ce4f9a1e-d7c6-59a9-9403-b0018c2421fa
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+  /api/v1/library/memberships:
+    post:
+      operationId: createMembership
+      summary: Create a membership
+      description: Outline. The member reference comes from the identity source (A03), which is not specified (BLK-I02-06).
+        Candidate privileged operation (PERM-I02-013 is candidate step-up).
+      tags: [staff-admin]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-016
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-013]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: 009, 014, 029
+        thr: 031, 032
+        ui: none
+        tbl: 002, 004
+        alg: '011'
+        tst: 009, 014; API-019
+      x-emits: []
+      x-consumer-obligations: [CO-I02-01, CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06]
+      x-ui-gap: no screen in step 4 administers memberships
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateMembershipRequest'}
+            examples:
+              default:
+                summary: New student membership
+                value:
+                  memberRef: d4133f71-e269-5011-a6c8-f4b52c78ead4
+                  memberCode: MEM-G001
+                  categoryCode: SISWA
+                  validFrom: '2026-12-10'
+                  validUntil: null
+      responses:
+        '201':
+          description: Created.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/MembershipOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  value:
+                    success: true
+                    data:
+                      membershipId: 92bddb74-21ee-5197-b202-115d74679362
+                      memberCode: MEM-G001
+                      categoryCode: SISWA
+                      status: active
+                      validFrom: '2026-12-10'
+                      validUntil: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+  /api/v1/library/memberships/{membershipId}:
+    patch:
+      operationId: changeMembership
+      summary: Suspend, end or recategorize a membership
+      description: Outline. Takes the membership row lock; a lend that follows sees the new status (REQ-I02-014,
+        ALG-I02-011). Never alters closed loans.
+      tags: [staff-admin]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-017
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-013]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-07, RSN-I02-09, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: 014, 029
+        thr: '031'
+        ui: none
+        tbl: '004'
+        alg: '011'
+        tst: 014; DM-022; API-019, 039
+      x-emits: []
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06]
+      x-ui-gap: no screen in step 4 administers memberships
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/MembershipId'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChangeMembershipRequest'}
+            examples:
+              default:
+                summary: Suspend
+                value: {status: suspended}
+      responses:
+        '200':
+          description: Changed.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/MembershipOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  x-parameters: {membershipId: 85320964-29c9-5ffe-b06e-31b00a587840}
+                  value:
+                    success: true
+                    data:
+                      membershipId: 85320964-29c9-5ffe-b06e-31b00a587840
+                      memberCode: MEM-C001
+                      categoryCode: SISWA
+                      status: suspended
+                      validFrom: '2026-12-10'
+                      validUntil: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+  /api/v1/library/policy:
+    get:
+      operationId: getLibraryPolicy
+      summary: Read the school's library settings and categories
+      description: Outline. Values in the example are illustrative, not proposed policy. A school without a settings
+        row is not configured and lending is refused POLICY_MISSING.
+      tags: [staff-admin]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-018
+      x-actor: H
+      x-permission: {mode: any-held, set: any-held-i02-key}
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-06, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: '051'
+        thr: '031'
+        ui: none
+        tbl: 001, 002
+        alg: 007, 016
+        tst: 051; DM-033; API-009
+      x-emits: []
+      x-consumer-obligations: [CO-I02-03, CO-I02-04]
+      x-permission-note: Allowed for a principal that holds at least one I02 key (RLS-I02-003 read rule).
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      responses:
+        '200':
+          description: The policy.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/LibraryPolicy'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                configured:
+                  summary: Configured school (illustrative values)
+                  value:
+                    success: true
+                    data:
+                      settings:
+                        timeZone: Asia/Pontianak
+                        lookupByMemberCode: true
+                        lookupByMemberName: false
+                        closedLoanRetentionDays: null
+                        settingsVersion: 1
+                      categories:
+                      - categoryCode: SISWA
+                        label: Siswa
+                        loanPeriodDays: 7
+                        maxActiveLoans: 3
+                        overdueBlockThreshold: null
+                        status: active
+                      - categoryCode: TANPA_ATURAN
+                        label: Kategori tanpa aturan
+                        loanPeriodDays: null
+                        maxActiveLoans: null
+                        overdueBlockThreshold: null
+                        status: active
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+    patch:
+      operationId: changeLibraryPolicy
+      summary: Change settings, a category or a coded reason list
+      description: Outline. One audit row names the changed fields without free text (ALG-I02-016). A change applies
+        to loans opened after it commits. Privileged (AWBMS settings.write is step-up).
+      tags: [staff-admin]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-019
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-014]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-09, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: 029, 051
+        thr: '031'
+        ui: none
+        tbl: 001 to 003
+        alg: '016'
+        tst: 051; DM-043; API-019, 037
+      x-emits: []
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06]
+      x-ui-gap: no screen in step 4 administers policy
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ChangePolicyRequest'}
+            examples:
+              default:
+                summary: Set a category's loan period
+                value: {target: category, categoryCode: SISWA, loanPeriodDays: 7}
+      responses:
+        '200':
+          description: Changed.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/ChangePolicyOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  value:
+                    success: true
+                    data:
+                      target: category
+                      changedFields: [loanPeriodDays]
+                      settingsVersion: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+  /api/v1/library/copies:
+    post:
+      operationId: registerCopy
+      summary: Register the circulation state of a copy
+      description: 'Outline, CANDIDATE: registration is by an I01 port once I01 exists (BLK-I02-06). Refreshes the
+        OPAC projection through an event (ALG-I02-017).'
+      tags: [staff-admin]
+      security:
+      - humanSession: []
+      x-api-id: API-I02-020
+      x-actor: H
+      x-permission:
+        mode: all
+        ids: [PERM-I02-014]
+      x-idempotency: {required: true}
+      x-rsn: [RSN-I02-06, RSN-I02-09, RSN-I02-11]
+      x-status: outline
+      x-admission-class: EC-A
+      x-trace:
+        req: 029, 033
+        thr: '031'
+        ui: none
+        tbl: 005, 007
+        alg: 012, 017
+        tst: 033; DM-043; API-019, 036
+      x-emits: [EVT-I02-004]
+      x-consumer-obligations: [CO-I02-02, CO-I02-03, CO-I02-04, CO-I02-05, CO-I02-06]
+      x-ui-gap: no screen in step 4 registers copies
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TenantAssertion'}
+      - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RegisterCopyRequest'}
+            examples:
+              default:
+                summary: New copy
+                value:
+                  copyCode: E-007
+                  titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+                  catalogueCopyRef: null
+                  shelfLocation: A
+      responses:
+        '201':
+          description: Registered.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/RegisterCopyOutcome'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                first:
+                  summary: First response
+                  x-request: default
+                  value:
+                    success: true
+                    data: {copyId: bb458eee-6941-5d58-ade1-5a79cfcb4d2c, copyCode: E-007, status: lendable}
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        default: {$ref: '#/components/responses/OutlineError'}
+  /api/v1/public/library/availability:
+    get:
+      operationId: listOpacAvailability
+      summary: Read the public availability projection of one school
+      description: 'Anonymous. The school is the tenant of the verified host (DEC-008). Reads only the public projection
+        (OPR-I02-01): availability flag, count, shelf location and one projection time; never member data (REQ-I02-034).
+        Title search is I01''s and is not defined here (BLK-I02-API-02). An empty result is a successful empty list
+        (RSN-I02-13).'
+      tags: [public-opac]
+      security: []
+      x-api-id: API-I02-021
+      x-actor: A
+      x-permission:
+        mode: anonymous
+        ids: [PERM-I02-017]
+      x-idempotency: {required: false, reason: no business effect; safe to repeat}
+      x-rsn: [RSN-I02-12, RSN-I02-13, RSN-I02-14]
+      x-status: complete
+      x-admission-class: EC-R
+      x-trace:
+        req: 033 to 036, 041, 064
+        thr: 009, 015, 019, 020, 026
+        ui: '010'
+        tbl: '010'
+        alg: '012'
+        tst: 033 to 036, 064; DM-016, 031; API-026 to 030, 032, 036
+      x-emits: []
+      x-consumer-obligations: [CO-I02-10, CO-I02-11, CO-I02-12, CO-I02-13]
+      servers:
+      - url: https://perpustakaan.sd-contoh-satu.example.test
+        description: Placeholder for a school public host that resolves to one tenant (DEC-008); the only server
+          of the public operation.
+      x-input-source: title metadata from I01 (not specified)
+      parameters:
+      - {$ref: '#/components/parameters/CorrelationId'}
+      - {$ref: '#/components/parameters/TitleRef'}
+      - {$ref: '#/components/parameters/Limit'}
+      - {$ref: '#/components/parameters/Cursor'}
+      responses:
+        '200':
+          description: A page of availability rows.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/PublicCache'}
+            Vary: {$ref: '#/components/headers/Vary'}
+            Access-Control-Allow-Origin: {$ref: '#/components/headers/AccessControlAllowOrigin'}
+            Access-Control-Expose-Headers: {$ref: '#/components/headers/AccessControlExposeHeaders'}
+          content:
+            application/json:
+              schema: {type: object, required: [success, data, meta], additionalProperties: false, properties: {
+                  success: {const: true}, data: {$ref: '#/components/schemas/OpacAvailabilityList'}, meta: {$ref: '#/components/schemas/ApiMeta'}}}
+              examples:
+                page:
+                  summary: Two titles
+                  x-parameters:
+                    titleRef: [3cc0578a-f442-5b58-b1e0-167693a73781, 5ddcd1ac-03dc-5250-a574-f4bd38406646]
+                  value:
+                    success: true
+                    data:
+                      items:
+                      - titleRef: 3cc0578a-f442-5b58-b1e0-167693a73781
+                        anyAvailable: true
+                        availableCount: 2
+                        shelfLocation: A
+                        catalogue: {displayTitle: Kisah Awan, creatorDisplay: Penulis Contoh}
+                      - titleRef: 5ddcd1ac-03dc-5250-a574-f4bd38406646
+                        anyAvailable: false
+                        availableCount: 0
+                        shelfLocation: null
+                        catalogue: {displayTitle: Cerita Hujan, creatorDisplay: Penulis Contoh}
+                      projectedAt: '2026-12-10T08:00:00Z'
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+                empty:
+                  summary: No matching title (RSN-I02-13 copy; not an error)
+                  x-parameters:
+                    titleRef: [fcf0ccb8-4a42-52bf-b788-9195d2c0fb48]
+                  value:
+                    success: true
+                    data:
+                      items: []
+                      projectedAt: null
+                      nextCursor: null
+                    meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+        '400': {$ref: '#/components/responses/PublicBadRequest'}
+        '404': {$ref: '#/components/responses/PublicNotFound'}
+        '429': {$ref: '#/components/responses/PublicRateLimited'}
+        '500': {$ref: '#/components/responses/PublicInternalError'}
+        '503': {$ref: '#/components/responses/PublicUnavailable'}
+components:
+  securitySchemes:
+    humanSession:
+      type: http
+      scheme: bearer
+      bearerFormat: awbmss opaque session token
+      description: Held by the consumer server (broker), never by the browser (AWBMS ADR-0016, CO-05). AWBMS sets
+        no cookie.
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Optional correlation identifier; the service generates one when absent.
+      schema: {type: string, maxLength: 64, pattern: '^[A-Za-z0-9-]+$'}
+    TenantAssertion:
+      name: X-AWBMS-Tenant-ID
+      in: header
+      required: false
+      description: Optional tenant cross-check sent by the broker (CO-06). Never needed to find the tenant and never
+        trusted alone; a mismatch is AUTHENTICATION_REQUIRED.
+      schema: {type: string, format: uuid}
+      example: 90d8ce7e-c0db-5978-a04b-c8b4abe00f7b
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: 1 to 128 characters of [A-Za-z0-9_:.-] (AWBMS step 8 section 5.1). One random key per user intent,
+        reused for retries of the same request, new for different content. It is not member data and MUST NOT contain
+        a member or copy code (REQ-I02-050). Held in page memory only (REQ-I02-045).
+      schema: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9_:.-]+$'}
+      example: lend-2026-12-10-0001
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size. Default 50, maximum 100 (AWBMS parameter).
+      schema: {type: integer, minimum: 1, maximum: 100, default: 50}
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from nextCursor. Bound by the service to the tenant and the operation; holds no
+        member data.
+      schema: {type: string, maxLength: 512}
+    CopyId:
+      name: copyId
+      in: path
+      required: true
+      description: Opaque copy id from resolveCopy.
+      schema: {type: string, format: uuid}
+      example: 4e9e890f-38d8-5dbc-ad0b-6b4d60ef8081
+    MembershipId:
+      name: membershipId
+      in: path
+      required: true
+      description: Opaque membership id.
+      schema: {type: string, format: uuid}
+      example: a9921764-b11a-5a8b-b020-d9769f1e7baf
+    ListKind:
+      name: listKind
+      in: query
+      required: true
+      schema:
+        type: string
+        enum: [override, late_entry, restore_or_found]
+      example: override
+    ExceptionKind:
+      name: kind
+      in: query
+      required: false
+      schema:
+        type: string
+        enum: [override, late_entry]
+    TitleRef:
+      name: titleRef
+      in: query
+      required: false
+      style: form
+      explode: true
+      description: Opaque title references, at most 50. Not a search term (DR-I02-11); title search belongs to I01.
+      schema:
+        type: array
+        items: {type: string, format: uuid}
+        maxItems: 50
+      example: [3cc0578a-f442-5b58-b1e0-167693a73781, 5ddcd1ac-03dc-5250-a574-f4bd38406646]
+  headers:
+    CorrelationId:
+      description: Effective correlation identifier (same as meta.correlationId).
+      schema: {type: string}
+    NoStore:
+      description: no-store on every staff response and on every refusal.
+      schema: {type: string, const: no-store}
+    PublicCache:
+      description: no-store until the owner sets the freshness bound (REQ-I02-035); then at most public with a max-age
+        not above that bound, never with any member data.
+      schema: {type: string}
+      example: no-store
+    Vary:
+      description: Names every request input the response depends on.
+      schema: {type: string}
+      example: Host, Origin
+    AccessControlAllowOrigin:
+      description: The verified, registered origin of the resolved school, set only when the request Origin is that
+        origin (an unknown host gets the neutral 404 without it). Never a wildcard and never with credentials.
+      schema: {type: string}
+      example: https://perpustakaan.sd-contoh-satu.example.test
+    RetryAfter:
+      description: Whole seconds, at least 1.
+      schema: {type: integer, minimum: 1}
+      example: 7
+    IdempotentReplayed:
+      description: true when the response replays the first response for this Idempotency-Key.
+      schema: {type: string, const: 'true'}
+    WwwAuthenticate:
+      description: Bearer
+      schema: {type: string, const: Bearer}
+    AccessControlExposeHeaders:
+      description: Lets a cross-origin page read Retry-After and the correlation identifier. Present with Access-Control-Allow-Origin.
+      schema: {type: string}
+      example: Retry-After, X-Correlation-ID
+  schemas:
+    ApiMeta:
+      type: object
+      properties:
+        correlationId: {type: string, format: uuid}
+        requestId: {type: string}
+      additionalProperties: false
+      required: [correlationId, requestId]
+      description: Correlation identifiers. They hold no personal data (DN-I02-15).
+    ErrorCode:
+      type: string
+      enum:
+      - VALIDATION_FAILED
+      - IDEMPOTENCY_KEY_REQUIRED
+      - UNSUPPORTED_MEDIA_TYPE
+      - PAYLOAD_TOO_LARGE
+      - AUTHENTICATION_REQUIRED
+      - FORBIDDEN
+      - STEP_UP_REQUIRED
+      - NOT_FOUND
+      - RESOURCE_CONFLICT
+      - IDEMPOTENCY_IN_FLIGHT
+      - IDEMPOTENCY_KEY_REUSED
+      - UNPROCESSABLE
+      - RATE_LIMITED
+      - OVERLOADED
+      - SERVICE_UNAVAILABLE
+      - INTERNAL_ERROR
+      description: The AWBMS ApiError codes at 63c018a that this contract uses (16 of 16). No code is added by this
+        candidate. The enum is closed here for linting; an AWBMS client treats an unknown code as its HTTP status
+        class.
+    RefusalReason:
+      type: string
+      enum:
+      - COPY_ON_LOAN
+      - COPY_NOT_LENDABLE
+      - MEMBER_INACTIVE
+      - LIMIT_REACHED
+      - OVERDUE_BLOCK
+      - NO_ACTIVE_LOAN
+      - POLICY_MISSING
+      - ALREADY_ON_LOAN_TO_MEMBER
+      - STATUS_CHANGE_NOT_ALLOWED
+      description: Local I02 reason code carried in error.details.reason for the refusals that need one (PRD section
+        4.2). RSN-I02-06, 07, 09, 11, 12, 14 are carried by status and code; RSN-I02-13 is an empty success.
+    ErrorDetails:
+      type: object
+      properties:
+        reason: {$ref: '#/components/schemas/RefusalReason'}
+        overridable:
+          type: boolean
+          description: Computed by the service from the refusal class (AT-I02-06), never from the request. True
+            only for LIMIT_REACHED and OVERDUE_BLOCK.
+        maxAgeSeconds: {type: integer, const: 600}
+        retryAfterSeconds:
+          type: integer
+          minimum: 1
+          description: Optional copy of the Retry-After header (the AWBMS ErrorDetails also allows it).
+        fields:
+          type: array
+          items:
+            type: object
+            properties:
+              pointer: {type: string}
+              code: {type: string}
+            additionalProperties: false
+            required: [pointer, code]
+      additionalProperties: false
+      required: []
+      description: Coded details. Never echoes a submitted value, a member name or internal text. Closed here on
+        purpose so that a lint can find a stray field; the AWBMS ErrorDetails is open (CD-I02-API-02).
+    ApiError:
+      type: object
+      required: [success, error]
+      additionalProperties: false
+      description: Local copy of the AWBMS ApiError envelope shape (step 8 section 2.2 at 63c018a). error.code is
+        an AWBMS code; the I02 reason code is error.details.reason.
+      properties:
+        success: {const: false}
+        error:
+          type: object
+          required: [code, message]
+          additionalProperties: false
+          properties:
+            code: {$ref: '#/components/schemas/ErrorCode'}
+            message: {type: string}
+            category:
+              type: string
+              enum: [domain, security, validation, infrastructure, internal]
+            details: {$ref: '#/components/schemas/ErrorDetails'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    ResolveMemberRequest:
+      type: object
+      properties:
+        memberCode: {type: string, minLength: 1, maxLength: 64}
+      additionalProperties: false
+      required: [memberCode]
+      description: The code on the card. In the body only, never in a URL (DR-I02-11).
+    MemberSummary:
+      type: object
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+          description: Opaque id of the membership row (TBL-I02-004). Not the A03 member reference.
+        displayName:
+          type: [string, 'null']
+          description: Name for recognition at the desk, resolved from the identity source (A03), not stored by
+            I02 (DPI-I02-02). CANDIDATE source; null when the source is unavailable (BLK-I02-API-02).
+        categoryCode: {type: string}
+        categoryLabel: {type: string}
+        status:
+          type: string
+          enum: [active, suspended, ended]
+        activeLoanCount: {type: integer, minimum: 0}
+        loanLimit:
+          type: [integer, 'null']
+          minimum: 1
+          description: Null when not configured (PAR-I02-02).
+        policyConfigured:
+          type: boolean
+          description: False when loan period or limit of the category is not configured (DN-I02-06, RSN-I02-10).
+      additionalProperties: false
+      required:
+      - membershipId
+      - displayName
+      - categoryCode
+      - categoryLabel
+      - status
+      - activeLoanCount
+      - loanLimit
+      - policyConfigured
+      description: Minimum member fields of the lend screen (REQ-I02-062). No photo, class or history.
+    ResolveCopyRequest:
+      type: object
+      properties:
+        copyCode: {type: string, minLength: 1, maxLength: 64}
+      additionalProperties: false
+      required: [copyCode]
+    CopySummary:
+      type: object
+      properties:
+        copyId: {type: string, format: uuid}
+        copyCode: {type: string}
+        titleRef: {type: string, format: uuid}
+        titleDisplay:
+          type: [string, 'null']
+          description: From I01, which is not specified (BLK-I02-06).
+        status:
+          type: string
+          enum: [lendable, damaged, lost, found]
+        lendable: {type: boolean, description: 'Status lendable, catalogue-lendable and no active loan.'}
+        activeLoan:
+          oneOf:
+          - {type: 'null'}
+          - type: object
+            properties:
+              loanId:
+                type: string
+                format: uuid
+                description: Sent back as expectedLoanId by a return or lost request (CD-I02-API-07, OQ-I02-18).
+              dueOn: {type: string, format: date}
+              daysLate: {type: integer, minimum: 0}
+            additionalProperties: false
+            required: [loanId, dueOn, daysLate]
+          description: No borrower is returned (DN-I02-02).
+        shelfLocation:
+          type: [string, 'null']
+      additionalProperties: false
+      required: [copyId, copyCode, titleRef, titleDisplay, status, lendable, activeLoan, shelfLocation]
+    LendRequest:
+      type: object
+      properties:
+        membershipId: {type: string, format: uuid}
+        copyCode: {type: string, minLength: 1, maxLength: 64}
+        overrideReasonCode:
+          type: [string, 'null']
+          description: A code of the school's override list (PAR-I02-07). Send only to override LIMIT_REACHED or
+            OVERDUE_BLOCK; needs PERM-I02-003.
+      additionalProperties: false
+      required: [membershipId, copyCode]
+    LoanOutcome:
+      type: object
+      properties:
+        loanId: {type: string, format: uuid}
+        copyCode: {type: string}
+        titleDisplay:
+          type: [string, 'null']
+        dueOn: {type: string, format: date}
+        entryMode:
+          type: string
+          enum: [live, late]
+        overrideApplied: {type: boolean}
+      additionalProperties: false
+      required: [loanId, copyCode, titleDisplay, dueOn, entryMode, overrideApplied]
+      description: Loan reference and due date. No member data (DN-I02-03).
+    ReturnRequest:
+      type: object
+      properties:
+        condition:
+          type: string
+          enum: [lendable, damaged]
+        expectedLoanId:
+          oneOf:
+          - {type: string, format: uuid}
+          - {type: 'null'}
+          description: The id of the active loan that the screen saw in resolveCopy (activeLoan.loanId), or null
+            when it saw none. The service refuses NO_ACTIVE_LOAN when the copy has no active loan or its active
+            loan is another one (stale repeat, mis-scan); it never closes a loan that the caller did not see (CD-I02-API-07,
+            OQ-I02-18).
+      additionalProperties: false
+      required: [condition, expectedLoanId]
+      description: The copy is named in the path and the loan the screen saw in expectedLoanId (CANDIDATE, OQ-I02-18
+        option 1b). The condition is the only input that can make a copy damaged (REQ-I02-020).
+    ReturnOutcome:
+      type: object
+      properties:
+        loanId: {type: string, format: uuid}
+        copyId: {type: string, format: uuid}
+        copyCode: {type: string}
+        titleDisplay:
+          type: [string, 'null']
+        closeOutcome:
+          type: string
+          enum: [returned_lendable, returned_damaged]
+        copyStatus:
+          type: string
+          enum: [lendable, damaged]
+      additionalProperties: false
+      required: [loanId, copyId, copyCode, titleDisplay, closeOutcome, copyStatus]
+    LostRequest:
+      type: object
+      properties:
+        expectedLoanId:
+          oneOf:
+          - {type: string, format: uuid}
+          - {type: 'null'}
+          description: The id of the active loan that the screen saw in resolveCopy (activeLoan.loanId), or null
+            when it saw none. The service refuses NO_ACTIVE_LOAN when the copy has no active loan or its active
+            loan is another one (stale repeat, mis-scan); it never closes a loan that the caller did not see (CD-I02-API-07,
+            OQ-I02-18).
+      additionalProperties: false
+      required: [expectedLoanId]
+      description: The copy is named in the path and the loan the screen saw in expectedLoanId; no amount or charge
+        exists (REQ-I02-024).
+    LostOutcome:
+      type: object
+      properties:
+        loanId: {type: string, format: uuid}
+        copyId: {type: string, format: uuid}
+        copyCode: {type: string}
+        closeOutcome: {type: string, const: lost}
+        copyStatus: {type: string, const: lost}
+      additionalProperties: false
+      required: [loanId, copyId, copyCode, closeOutcome, copyStatus]
+    ReasonOnlyRequest:
+      type: object
+      properties:
+        reasonCode: {type: string, minLength: 1, maxLength: 64}
+      additionalProperties: false
+      required: [reasonCode]
+      description: A code of the restore_or_found list (PAR-I02-11).
+    CopyStatusOutcome:
+      type: object
+      properties:
+        copyId: {type: string, format: uuid}
+        copyCode: {type: string}
+        status:
+          type: string
+          enum: [lendable, damaged, lost, found]
+      additionalProperties: false
+      required: [copyId, copyCode, status]
+    LookupRequest:
+      type: object
+      properties:
+        keyType:
+          type: string
+          enum: [member_code, member_name]
+        key: {type: string, minLength: 1, maxLength: 128}
+      additionalProperties: false
+      required: [keyType, key]
+      description: Exact match only, never partial (ALG-I02-015). The key value is never recorded (REQ-I02-056).
+    OverdueLoanList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              loanId: {type: string, format: uuid}
+              copyCode: {type: string}
+              titleDisplay:
+                type: [string, 'null']
+              dueOn: {type: string, format: date}
+              daysLate: {type: integer, minimum: 0}
+              memberDisplayName:
+                type: [string, 'null']
+                description: From A03; masking is OQU-I02-03.
+            additionalProperties: false
+            required: [loanId, copyCode, titleDisplay, dueOn, daysLate, memberDisplayName]
+        total:
+          type: integer
+          minimum: 0
+          description: Count of the school's overdue loans; a number, no member.
+        nextCursor:
+          type: [string, 'null']
+      additionalProperties: false
+      required: [items, total, nextCursor]
+    ActiveLoanList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              loanId: {type: string, format: uuid}
+              copyCode: {type: string}
+              titleDisplay:
+                type: [string, 'null']
+              dueOn: {type: string, format: date}
+              daysLate: {type: integer, minimum: 0}
+            additionalProperties: false
+            required: [loanId, copyCode, titleDisplay, dueOn, daysLate]
+        nextCursor:
+          type: [string, 'null']
+      additionalProperties: false
+      required: [items, nextCursor]
+    LoanHistoryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              loanId: {type: string, format: uuid}
+              copyCode: {type: string}
+              titleDisplay:
+                type: [string, 'null']
+              loanStartOn: {type: string, format: date}
+              closedOn: {type: string, format: date}
+              closeOutcome:
+                type: string
+                enum: [returned_lendable, returned_damaged, lost]
+            additionalProperties: false
+            required: [loanId, copyCode, titleDisplay, loanStartOn, closedOn, closeOutcome]
+        nextCursor:
+          type: [string, 'null']
+      additionalProperties: false
+      required: [items, nextCursor]
+    LateEntryRequest:
+      oneOf:
+      - type: object
+        properties:
+          kind: {const: loan}
+          membershipId: {type: string, format: uuid}
+          copyCode: {type: string, minLength: 1, maxLength: 64}
+          actualAt: {type: string, format: date-time}
+          reasonCode: {type: string, minLength: 1, maxLength: 64}
+          overrideReasonCode:
+            type: [string, 'null']
+            maxLength: 64
+        additionalProperties: false
+        required: [kind, membershipId, copyCode, actualAt, reasonCode]
+      - type: object
+        properties:
+          kind: {const: return}
+          copyId: {type: string, format: uuid}
+          expectedLoanId:
+            oneOf:
+            - {type: string, format: uuid}
+            - {type: 'null'}
+            description: The id of the active loan that the screen saw in resolveCopy (activeLoan.loanId), or null
+              when it saw none. The service refuses NO_ACTIVE_LOAN when the copy has no active loan or its active
+              loan is another one (stale repeat, mis-scan); it never closes a loan that the caller did not see (CD-I02-API-07,
+              OQ-I02-18).
+          condition:
+            type: string
+            enum: [lendable, damaged]
+          actualAt: {type: string, format: date-time}
+          reasonCode: {type: string, minLength: 1, maxLength: 64}
+        additionalProperties: false
+        required: [kind, copyId, expectedLoanId, condition, actualAt, reasonCode]
+      description: A marked late loan or return after an outage (ALG-I02-010). A late return names the copy and
+        the expected loan like a live return. The invariant of REQ-I02-001 still applies.
+    LateEntryOutcome:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [loan, return]
+        loanId: {type: string, format: uuid}
+        copyCode: {type: string}
+        dueOn:
+          oneOf:
+          - {type: string, format: date}
+          - {type: 'null'}
+        copyStatus:
+          type: string
+          enum: [lendable, damaged]
+        entryMode: {type: string, const: late}
+      additionalProperties: false
+      required: [kind, loanId, copyCode, dueOn, copyStatus, entryMode]
+    ReasonCodeList:
+      type: object
+      properties:
+        listKind:
+          type: string
+          enum: [override, late_entry, restore_or_found]
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              code: {type: string}
+              label: {type: string}
+              status: {type: string, const: active}
+            additionalProperties: false
+            required: [code, label, status]
+      additionalProperties: false
+      required: [listKind, items]
+      description: Coded lists set by the school (PAR-I02-07, 08, 11); retired codes are not listed. Values in examples
+        are placeholders, not proposed codes.
+    LibraryContext:
+      type: object
+      properties:
+        schoolDisplayName:
+          type: string
+          description: 'CANDIDATE: AWBMS tenant display name (TBL-001), passed through (DN-I02-13).'
+        permissionKeys:
+          type: array
+          items:
+            type: string
+            enum:
+            - loan.lend
+            - loan.return
+            - loan.override
+            - copy.record-lost
+            - copy.record-found
+            - copy.restore
+            - member.lookup
+            - member-loans.read
+            - overdue.read
+            - history.read
+            - late-entry.record
+            - exceptions.review
+            - membership.manage
+            - policy.manage
+            - audit.read
+          uniqueItems: true
+          description: The I02 permission keys, without the module prefix, that the caller holds now. Used only
+            to show or disable controls; the server decides on every request (DR-I02-04).
+      additionalProperties: false
+      required: [schoolDisplayName, permissionKeys]
+      description: CANDIDATE (DN-I02-12, 13). Whether the AWBMS session introspection can carry this instead is
+        BLK-I02-API-03.
+    ExceptionList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum: [override, late_entry]
+              loanId: {type: string, format: uuid}
+              occurredOn: {type: string, format: date}
+              reasonCode: {type: string}
+              actorRef: {type: string, format: uuid, description: Opaque staff reference.}
+            additionalProperties: false
+            required: [kind, loanId, occurredOn, reasonCode, actorRef]
+        nextCursor:
+          type: [string, 'null']
+      additionalProperties: false
+      required: [items, nextCursor]
+      description: Overrides and late entries for review. No member name and no member reference (THR-I02-012, PERM-I02-012).
+    CreateMembershipRequest:
+      type: object
+      properties:
+        memberRef:
+          type: string
+          format: uuid
+          description: Opaque reference to the A03 identity (BLK-I02-06).
+        memberCode: {type: string, minLength: 1, maxLength: 64}
+        categoryCode: {type: string, minLength: 1, maxLength: 64}
+        validFrom: {type: string, format: date}
+        validUntil:
+          oneOf:
+          - {type: string, format: date}
+          - {type: 'null'}
+      additionalProperties: false
+      required: [memberRef, memberCode, categoryCode, validFrom]
+    MembershipOutcome:
+      type: object
+      properties:
+        membershipId: {type: string, format: uuid}
+        memberCode: {type: string}
+        categoryCode: {type: string}
+        status:
+          type: string
+          enum: [active, suspended, ended]
+        validFrom: {type: string, format: date}
+        validUntil:
+          oneOf:
+          - {type: string, format: date}
+          - {type: 'null'}
+      additionalProperties: false
+      required: [membershipId, memberCode, categoryCode, status, validFrom, validUntil]
+    ChangeMembershipRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, suspended, ended]
+        categoryCode: {type: string, minLength: 1, maxLength: 64}
+        validUntil:
+          oneOf:
+          - {type: string, format: date}
+          - {type: 'null'}
+      additionalProperties: false
+      required: []
+      minProperties: 1
+    LibraryPolicy:
+      type: object
+      properties:
+        settings:
+          oneOf:
+          - {type: 'null'}
+          - type: object
+            properties:
+              timeZone: {type: string}
+              lookupByMemberCode: {type: boolean}
+              lookupByMemberName: {type: boolean}
+              closedLoanRetentionDays:
+                type: [integer, 'null']
+                minimum: 1
+              settingsVersion: {type: integer, minimum: 1}
+            additionalProperties: false
+            required: [timeZone, lookupByMemberCode, lookupByMemberName, closedLoanRetentionDays, settingsVersion]
+          description: Null means no policy is configured and lending is refused POLICY_MISSING (TBL-I02-001).
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              categoryCode: {type: string}
+              label: {type: string}
+              loanPeriodDays:
+                type: [integer, 'null']
+                minimum: 1
+              maxActiveLoans:
+                type: [integer, 'null']
+                minimum: 1
+              overdueBlockThreshold:
+                type: [integer, 'null']
+                minimum: 1
+              status:
+                type: string
+                enum: [active, retired]
+            additionalProperties: false
+            required: [categoryCode, label, loanPeriodDays, maxActiveLoans, overdueBlockThreshold, status]
+      additionalProperties: false
+      required: [settings, categories]
+      description: Example values are illustrative, not proposed policy; every value is (set by owner; not yet set).
+    ChangePolicyRequest:
+      oneOf:
+      - type: object
+        properties:
+          target: {const: settings}
+          timeZone: {type: string, minLength: 1, maxLength: 64}
+          lookupByMemberCode: {type: boolean}
+          lookupByMemberName: {type: boolean}
+          closedLoanRetentionDays:
+            type: [integer, 'null']
+            minimum: 1
+          expectedSettingsVersion:
+            type: integer
+            minimum: 1
+            description: Optional. When present and not the current settingsVersion, the change is refused RESOURCE_CONFLICT
+              (stale version) and nothing changes.
+        additionalProperties: false
+        required: [target]
+      - type: object
+        properties:
+          target: {const: category}
+          categoryCode: {type: string, minLength: 1, maxLength: 64}
+          label: {type: string, minLength: 1, maxLength: 128}
+          loanPeriodDays:
+            type: [integer, 'null']
+            minimum: 1
+          maxActiveLoans:
+            type: [integer, 'null']
+            minimum: 1
+          overdueBlockThreshold:
+            type: [integer, 'null']
+            minimum: 1
+          status:
+            type: string
+            enum: [active, retired]
+        additionalProperties: false
+        required: [target, categoryCode]
+      - type: object
+        properties:
+          target: {const: reason_code}
+          listKind:
+            type: string
+            enum: [override, late_entry, restore_or_found]
+          code: {type: string, minLength: 1, maxLength: 64}
+          label: {type: string, minLength: 1, maxLength: 128}
+          status:
+            type: string
+            enum: [active, retired]
+        additionalProperties: false
+        required: [target, listKind, code]
+    ChangePolicyOutcome:
+      type: object
+      properties:
+        target:
+          type: string
+          enum: [settings, category, reason_code]
+        changedFields:
+          type: array
+          items: {type: string}
+        settingsVersion:
+          type: [integer, 'null']
+      additionalProperties: false
+      required: [target, changedFields, settingsVersion]
+      description: Names of changed fields only; no free text (ALG-I02-016).
+    RegisterCopyRequest:
+      type: object
+      properties:
+        copyCode: {type: string, minLength: 1, maxLength: 64}
+        titleRef: {type: string, format: uuid}
+        catalogueCopyRef:
+          oneOf:
+          - {type: string, format: uuid}
+          - {type: 'null'}
+        shelfLocation:
+          type: [string, 'null']
+          maxLength: 64
+      additionalProperties: false
+      required: [copyCode, titleRef]
+    RegisterCopyOutcome:
+      type: object
+      properties:
+        copyId: {type: string, format: uuid}
+        copyCode: {type: string}
+        status: {type: string, const: lendable}
+      additionalProperties: false
+      required: [copyId, copyCode, status]
+    OpacAvailabilityList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              titleRef: {type: string, format: uuid}
+              anyAvailable: {type: boolean}
+              availableCount: {type: integer, minimum: 0}
+              shelfLocation:
+                type: [string, 'null']
+              catalogue:
+                oneOf:
+                - {type: 'null'}
+                - type: object
+                  properties:
+                    displayTitle: {type: string}
+                    creatorDisplay: {type: string}
+                  additionalProperties: false
+                  required: [displayTitle, creatorDisplay]
+                description: Title metadata, allowed by OPR-I02-02. Supplied by an I01 read port that is not specified
+                  (BLK-I02-API-02); null until then.
+            additionalProperties: false
+            required: [titleRef, anyAvailable, availableCount, shelfLocation, catalogue]
+        projectedAt:
+          oneOf:
+          - {type: string, format: date-time}
+          - {type: 'null'}
+          description: 'One value for the page: the oldest projection time among the items (DN-I02-11).'
+        nextCursor:
+          type: [string, 'null']
+      additionalProperties: false
+      required: [items, projectedAt, nextCursor]
+      description: Public projection (TBL-I02-010) only. Allowed fields are those of OPR-I02-02; no due date, member,
+        staff reference, copy code or per-copy timeline (OPR-I02-03).
+    EventEnvelope:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        tenantId: {type: string, format: uuid}
+        seq: {type: integer}
+        eventName:
+          type: string
+          enum: [library.loan.opened, library.loan.closed, library.copy.status.changed, library.copy.registered]
+        schemaVersion: {type: integer, minimum: 1}
+        aggregateType: {type: string}
+        aggregateKey: {type: string}
+        occurredAt: {type: string, format: date-time}
+        correlationId: {type: string, format: uuid}
+        causationId:
+          oneOf:
+          - {type: string, format: uuid}
+          - {type: 'null'}
+        privacyClass:
+          type: string
+          enum: [I, C, R]
+        payload: {type: object}
+      additionalProperties: false
+      required:
+      - id
+      - tenantId
+      - seq
+      - eventName
+      - schemaVersion
+      - aggregateType
+      - aggregateKey
+      - occurredAt
+      - correlationId
+      - privacyClass
+      - payload
+      description: Same envelope shape as the AWBMS outbox event (AsyncAPI draft at 63c018a). Events are internal
+        to the candidate module and its worker. The payload is closed per event name; none holds a member reference
+        (INV-I02-010).
+      allOf:
+      - if:
+          properties:
+            eventName: {const: library.loan.opened}
+          required: [eventName]
+        then:
+          properties:
+            payload: {$ref: '#/components/schemas/LoanOpenedPayload'}
+      - if:
+          properties:
+            eventName: {const: library.loan.closed}
+          required: [eventName]
+        then:
+          properties:
+            payload: {$ref: '#/components/schemas/LoanClosedPayload'}
+      - if:
+          properties:
+            eventName: {const: library.copy.status.changed}
+          required: [eventName]
+        then:
+          properties:
+            payload: {$ref: '#/components/schemas/CopyStatusChangedPayload'}
+      - if:
+          properties:
+            eventName: {const: library.copy.registered}
+          required: [eventName]
+        then:
+          properties:
+            payload: {$ref: '#/components/schemas/CopyRegisteredPayload'}
+    LoanOpenedPayload:
+      type: object
+      properties:
+        loanId: {type: string, format: uuid}
+        copyId: {type: string, format: uuid}
+        titleRef: {type: string, format: uuid}
+        entryMode:
+          type: string
+          enum: [live, late]
+        copyVersion: {type: integer, minimum: 0}
+      additionalProperties: false
+      required: [loanId, copyId, titleRef, entryMode, copyVersion]
+    LoanClosedPayload:
+      type: object
+      properties:
+        loanId: {type: string, format: uuid}
+        copyId: {type: string, format: uuid}
+        titleRef: {type: string, format: uuid}
+        closeOutcome:
+          type: string
+          enum: [returned_lendable, returned_damaged, lost]
+        entryMode:
+          type: string
+          enum: [live, late]
+        copyVersion: {type: integer, minimum: 0}
+      additionalProperties: false
+      required: [loanId, copyId, titleRef, closeOutcome, entryMode, copyVersion]
+    CopyStatusChangedPayload:
+      type: object
+      properties:
+        copyId: {type: string, format: uuid}
+        titleRef: {type: string, format: uuid}
+        transitionKind:
+          type: string
+          enum: [damaged_at_return, lost, found, restore]
+        fromStatus:
+          type: string
+          enum: [lendable, damaged, lost, found]
+        toStatus:
+          type: string
+          enum: [lendable, damaged, lost, found]
+        copyVersion: {type: integer, minimum: 0}
+      additionalProperties: false
+      required: [copyId, titleRef, transitionKind, fromStatus, toStatus, copyVersion]
+    CopyRegisteredPayload:
+      type: object
+      properties:
+        copyId: {type: string, format: uuid}
+        titleRef: {type: string, format: uuid}
+        copyVersion: {type: integer, minimum: 0}
+      additionalProperties: false
+      required: [copyId, titleRef, copyVersion]
+  responses:
+    BadRequest:
+      description: 'INVALID: validation failed.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            validation_failed:
+              summary: VALIDATION_FAILED
+              value:
+                success: false
+                error:
+                  code: VALIDATION_FAILED
+                  message: The request is invalid.
+                  category: validation
+                  details:
+                    fields:
+                    - {pointer: /copyCode, code: required}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    BadRequestIdempotent:
+      description: 'INVALID: validation failed, or the Idempotency-Key header is missing or malformed.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            validation_failed:
+              summary: VALIDATION_FAILED
+              value:
+                success: false
+                error:
+                  code: VALIDATION_FAILED
+                  message: The request is invalid.
+                  category: validation
+                  details:
+                    fields:
+                    - {pointer: /copyCode, code: required}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+            idempotency_key_required:
+              summary: IDEMPOTENCY_KEY_REQUIRED
+              value:
+                success: false
+                error:
+                  code: IDEMPOTENCY_KEY_REQUIRED
+                  message: An Idempotency-Key header is required for this operation.
+                  category: validation
+                  details:
+                    fields:
+                    - {pointer: /headers/Idempotency-Key, code: required}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    Unauthorized:
+      description: 'DENY_AUTHN: one outcome for every authentication cause. A consumer shows the session-ended message
+        (RSN-I02-11) on this status for a staff operation.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        WWW-Authenticate: {$ref: '#/components/headers/WwwAuthenticate'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            authentication_required:
+              summary: AUTHENTICATION_REQUIRED
+              value:
+                success: false
+                error:
+                  code: AUTHENTICATION_REQUIRED
+                  message: Authentication is required.
+                  category: security
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    Forbidden:
+      description: 'DENY_AUTHZ: authenticated but not allowed (RSN-I02-06). Never names the deciding layer; a revoked
+        role, a missing permission and a separation-of-duties refusal look the same.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            forbidden:
+              summary: FORBIDDEN
+              value:
+                success: false
+                error: {code: FORBIDDEN, message: The operation is not permitted., category: security}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    ForbiddenStepUp:
+      description: DENY_AUTHZ (RSN-I02-06) or STEP_UP_REQUIRED for a candidate privileged operation (no effect occurred).
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            forbidden:
+              summary: FORBIDDEN
+              value:
+                success: false
+                error: {code: FORBIDDEN, message: The operation is not permitted., category: security}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+            step_up_required:
+              summary: STEP_UP_REQUIRED
+              value:
+                success: false
+                error:
+                  code: STEP_UP_REQUIRED
+                  message: A recent step-up is required.
+                  category: security
+                  details: {maxAgeSeconds: 600}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    NotFound:
+      description: 'NOT_FOUND_NEUTRAL (RSN-I02-07): unknown identifier, or an identifier of another school. One
+        body for every cause; existence is never disclosed.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            not_found:
+              summary: NOT_FOUND
+              value:
+                success: false
+                error: {code: NOT_FOUND, message: The requested resource was not found., category: security}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    PayloadTooLarge:
+      description: 'TOO_LARGE: the body exceeded the limit of its body-limit class and nothing was parsed.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            payload_too_large:
+              summary: PAYLOAD_TOO_LARGE
+              value:
+                success: false
+                error:
+                  code: PAYLOAD_TOO_LARGE
+                  message: The request body is too large.
+                  category: validation
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    UnsupportedMediaType:
+      description: 'INVALID: the content type is not application/json.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            unsupported_media_type:
+              summary: UNSUPPORTED_MEDIA_TYPE
+              value:
+                success: false
+                error:
+                  code: UNSUPPORTED_MEDIA_TYPE
+                  message: The content type must be application/json.
+                  category: validation
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    RateLimited:
+      description: 'RATE_LIMITED: a hard budget refused. Retry-After carries whole seconds, at least 1.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            rate_limited:
+              summary: RATE_LIMITED
+              value:
+                success: false
+                error: {code: RATE_LIMITED, message: Too many requests., category: infrastructure}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    Unavailable:
+      description: 'OVERLOADED or UNAVAILABLE (FM-I02-01, FM-I02-04): nothing was committed. Retry-After carries
+        whole seconds.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            overloaded:
+              summary: OVERLOADED
+              value:
+                success: false
+                error: {code: OVERLOADED, message: The service is busy., category: infrastructure}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+            service_unavailable:
+              summary: SERVICE_UNAVAILABLE
+              value:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: The service is temporarily unavailable.
+                  category: infrastructure
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    InternalError:
+      description: Unexpected failure. The body carries only the correlation identifier.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            internal_error:
+              summary: INTERNAL_ERROR
+              value:
+                success: false
+                error: {code: INTERNAL_ERROR, message: An unexpected error occurred., category: internal}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    InFlight:
+      description: 'CONFLICT_IN_FLIGHT: the same idempotency key is in flight; retry after Retry-After.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            idempotency_in_flight:
+              summary: IDEMPOTENCY_IN_FLIGHT
+              value:
+                success: false
+                error:
+                  code: IDEMPOTENCY_IN_FLIGHT
+                  message: The same request is still being processed.
+                  category: domain
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    PublicBadRequest:
+      description: 'INVALID: a titleRef or paging parameter is malformed.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Vary: {$ref: '#/components/headers/Vary'}
+        Access-Control-Allow-Origin: {$ref: '#/components/headers/AccessControlAllowOrigin'}
+        Access-Control-Expose-Headers: {$ref: '#/components/headers/AccessControlExposeHeaders'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            validation_failed:
+              summary: VALIDATION_FAILED
+              x-parameters:
+                titleRef: [not-a-uuid]
+              value:
+                success: false
+                error:
+                  code: VALIDATION_FAILED
+                  message: The request is invalid.
+                  category: validation
+                  details:
+                    fields:
+                    - {pointer: /query/titleRef, code: format}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    PublicNotFound:
+      description: 'NOT_FOUND_NEUTRAL: unknown or unverified host. One body for every cause; no school is named.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            not_found:
+              summary: NOT_FOUND
+              x-parameters: {}
+              value:
+                success: false
+                error: {code: NOT_FOUND, message: The requested resource was not found., category: security}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    PublicRateLimited:
+      description: RATE_LIMITED (RSN-I02-12). Same body for every bucket; no remaining count. The CORS headers are
+        present when the Origin is a verified origin of the resolved school, so that a cross-origin page can read
+        the body and Retry-After.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Vary: {$ref: '#/components/headers/Vary'}
+        Access-Control-Allow-Origin: {$ref: '#/components/headers/AccessControlAllowOrigin'}
+        Access-Control-Expose-Headers: {$ref: '#/components/headers/AccessControlExposeHeaders'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            rate_limited:
+              summary: RATE_LIMITED
+              value:
+                success: false
+                error: {code: RATE_LIMITED, message: Too many requests., category: infrastructure}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    PublicUnavailable:
+      description: OVERLOADED or UNAVAILABLE (RSN-I02-14). CORS headers as for RATE_LIMITED.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Vary: {$ref: '#/components/headers/Vary'}
+        Access-Control-Allow-Origin: {$ref: '#/components/headers/AccessControlAllowOrigin'}
+        Access-Control-Expose-Headers: {$ref: '#/components/headers/AccessControlExposeHeaders'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            overloaded:
+              summary: OVERLOADED
+              value:
+                success: false
+                error: {code: OVERLOADED, message: The service is busy., category: infrastructure}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+            service_unavailable:
+              summary: SERVICE_UNAVAILABLE
+              value:
+                success: false
+                error:
+                  code: SERVICE_UNAVAILABLE
+                  message: The service is temporarily unavailable.
+                  category: infrastructure
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    PublicInternalError:
+      description: Unexpected failure. The body carries only the correlation identifier. CORS headers as for RATE_LIMITED.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Vary: {$ref: '#/components/headers/Vary'}
+        Access-Control-Allow-Origin: {$ref: '#/components/headers/AccessControlAllowOrigin'}
+        Access-Control-Expose-Headers: {$ref: '#/components/headers/AccessControlExposeHeaders'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            internal_error:
+              summary: INTERNAL_ERROR
+              value:
+                success: false
+                error: {code: INTERNAL_ERROR, message: An unexpected error occurred., category: internal}
+                meta: {correlationId: 5b333f03-79dd-59a2-9208-7cb29f8e1b38, requestId: req-5b333f03}
+    OutlineError:
+      description: Outline operations do not fix a per-status error set. Any refusal is the ApiError envelope with
+        a code of the shared taxonomy (section 6 of the companion document), Cache-Control no-store and the correlation
+        identifier; the complete operations show every status with examples.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}

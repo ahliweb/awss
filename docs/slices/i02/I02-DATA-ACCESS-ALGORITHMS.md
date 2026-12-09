@@ -1,22 +1,22 @@
 # I02 School Library Circulation and Membership: Data Model, Access Model and Algorithms
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #5 | Lifecycle step(s): 5, 6, 7
+Version: v0.2.2 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #5 | Lifecycle step(s): 5, 6, 7
 
 Document Changeset: I02-04
 
-Evidence baseline: AWSS main `83f7942` (PRD v0.3.0, threat and privacy analysis v0.3.0, UX document v0.2.0, `DEC-001` to `DEC-012` in DECISIONS v0.3.1 including its "Upstream dispositions" section, admission documents; read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (ERD and data dictionary v0.4.0, authorization matrix v0.2.1, algorithm specification v0.2.0, ADR-0014 to ADR-0016, PRD; read through the local object database, 2026-12-10); awbms#136 observed `CLOSED` (completed 2026-12-09T21:53:38Z) with AWBMS ADR-0022, which accepts a candidate admission path opened only after the v1 Gate 9 decision in awbms#124, through a post-v1 PRD delta and an ADR; admission itself stays `PENDING` and request 4 (`OQ-01`, `DEC-012`) is not answered (read-only, 2026-12-10); PostgreSQL current documentation pages listed in section 2 (fetched 2026-12-10). No process owner, security reviewer, privacy reviewer or database specialist has reviewed this document, and nothing here was executed.
+Evidence baseline: AWSS main `83f7942` (v0.2.2 aligned at `8c6b218`: PRD v0.4.0, threat and privacy analysis v0.4.0, UX document v0.2.2, `DEC-001` to `DEC-012` in DECISIONS v0.3.1 including its "Upstream dispositions" section, admission documents; read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (ERD and data dictionary v0.4.0, authorization matrix v0.2.1, algorithm specification v0.2.0, ADR-0014 to ADR-0016, PRD; read through the local object database, 2026-12-10); awbms#136 observed `CLOSED` (completed 2026-12-09T21:53:38Z) with AWBMS ADR-0022, which accepts a candidate admission path opened only after the v1 Gate 9 decision in awbms#124, through a post-v1 PRD delta and an ADR; admission itself stays `PENDING` and request 4 (`OQ-01`, `DEC-012`) is not answered (read-only, 2026-12-10); PostgreSQL current documentation pages listed in section 2 (fetched 2026-12-10). No process owner, security reviewer, privacy reviewer or database specialist has reviewed this document, and nothing here was executed.
 
 ## 1. Purpose, scope, non-goals and relationships
 
 **Purpose.** This document carries pilot slice I02 (school library circulation: lending a physical copy to a member and recording its return) through lifecycle steps 5 to 7: the entity-relationship design and data dictionary (step 5), the permission, attribute, separation-of-duties and row-level-security design (step 6), and the domain algorithms with state machines, invariants and negative test oracles (step 7). It exists so that the invariant "one copy, one active loan" and the privacy posture of the PRD can be reviewed as a data and algorithm design before contracts (issue #6) and the Gate 9 review (issue #7).
 
-**Scope.** Ten candidate tables `TBL-I02-001` to `010`, three derived views `VW-I02-001` to `003`, permissions `PERM-I02-001` to `018`, role templates `RT-I02-01` to `04`, separation-of-duties rules `SOD-I02-01` to `05`, row-level-security policies `RLS-I02-001` to `009` with negative cases `RLN-I02-01` to `12`, algorithms `ALG-I02-001` to `017`, invariants `INV-I02-001` to `018`, failure modes `FM-I02-01` to `17`, worked examples `WE-I02-01` to `05`, the anonymous action `AA-I02-01` and negative test oracles `TST-I02-DM-001` to `044`, all `NOT_RUN`.
+**Scope.** Ten candidate tables `TBL-I02-001` to `010`, three derived views `VW-I02-001` to `003`, permissions `PERM-I02-001` to `018`, role templates `RT-I02-01` to `04`, separation-of-duties rules `SOD-I02-01` to `05`, row-level-security policies `RLS-I02-001` to `009` with negative cases `RLN-I02-01` to `12`, algorithms `ALG-I02-001` to `017`, invariants `INV-I02-001` to `018`, failure modes `FM-I02-01` to `17`, worked examples `WE-I02-01` to `05`, the anonymous action `AA-I02-01` and negative test oracles `TST-I02-DM-001` to `045`, all `NOT_RUN`.
 
 **Non-goals.** No migration, no executable DDL, no product code and no API contract (issue #6). Illustrative SQL and pseudocode are non-normative. No new AWBMS table is numbered and no AWBMS document is changed; AWBMS platform tables are referenced by the identifiers they already have at `63c018a`. Nothing here decides retention periods, lawful basis, policy values or placement.
 
 **Placement.** Under `DEC-006` ([DECISIONS.md](../../DECISIONS.md)) the library is a candidate INTERNAL AWBMS module, admitted only after AWBMS v1 Gate 9, and under [ADR-0001](../../ADR-0001-RUST-BACKEND.md) AWBMS is the sole system of record. Admission, reuse of platform capabilities and the Gate 9 outcome stay `BLOCKED` on `BLK-I02-01` and on the post-v1 PRD delta and ADR that AWBMS ADR-0022 requires (awbms#136 is closed). The module key `library_circulation` used below is a `CANDIDATE` name only. Under `DEC-008` each school is its own tenant, so every table is tenant-scoped and a library belongs to exactly one school.
 
-**Relationships.** Upstream: [PRD](I02-DISCOVERY-PRD.md) (`REQ-I02-001` to `066`, `PAR-I02-`, `RSN-I02-`, SOP and process models), [threat and privacy analysis](I02-THREAT-PRIVACY.md) (`DPI-`, `RET-`, `ACC-`, `OPR-`, `AUD-`, `THR-`), [UX document](I02-UX-PROTOTYPE-UXT.md) (`DN-I02-01` to `18`), [admission evidence](../../admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md), [ADR-0002](../../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md). Downstream: issue #6 (contracts consume the permissions, refusal codes and data needs), issue #7 (Gate 9). This document follows the AWBMS conventions at `63c018a` (composite tenant keys, five classification levels, retention classes, forced row-level security, append-only audit, one owning module per table, idempotency records, outbox) by reference and does not redefine them.
+**Relationships.** Upstream: [PRD](I02-DISCOVERY-PRD.md) (`REQ-I02-001` to `069`, `PAR-I02-`, `RSN-I02-`, SOP and process models), [threat and privacy analysis](I02-THREAT-PRIVACY.md) (`DPI-`, `RET-`, `ACC-`, `OPR-`, `AUD-`, `THR-`), [UX document](I02-UX-PROTOTYPE-UXT.md) (`DN-I02-01` to `18`), [admission evidence](../../admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md), [ADR-0002](../../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md). Downstream: issue #6 (contracts consume the permissions, refusal codes and data needs), issue #7 (Gate 9). This document follows the AWBMS conventions at `63c018a` (composite tenant keys, five classification levels, retention classes, forced row-level security, append-only audit, one owning module per table, idempotency records, outbox) by reference and does not redefine them.
 
 **Notation.** Classification `Cl` uses the AWBMS codes: `P` Public, `I` Internal, `C` Confidential, `R` Restricted-personal, `S` Secret-credential (no `S` column exists here). PII flag: `N` no, `Y` personal data, `Y*` personal data that is specific data when the member is a child (UU 27/2022 Art. 4(2)(e), as read in the threat document). `Ret` names the candidate retention class of the threat document: `01` to `11` stand for `RET-I02-01` to `11`, `reference` means reference data that lives with the tenant, `rebuilt` means a derived copy, `gap` means no `RET-I02` row exists, `n/a` means no personal data; every period is `(set by owner; not yet set)`. Actor letters follow the AWBMS matrix: `H` human staff principal, `A` anonymous caller resolved to a tenant by verified host, `W` worker (one tenant at a time), `O` operator, `IM` importer.
 
@@ -280,7 +280,7 @@ Candidate indexes: `UNIQUE (tenant_id, copy_id) WHERE state = 'active'` (`INV-I0
 | Column | Type | Null, default and checks | Cl | PII | Ret |
 | --- | --- | --- | --- | --- | --- |
 | `operation` | `text` | `NOT NULL`, `CHECK` in (`lend`, `return`, `record_lost`, `record_found`, `restore`, `late_entry`) | I | N | 04 |
-| `reason_code` | `text` | `NOT NULL`, `CHECK` in the names of `RSN-I02-01` to `10` and `15`; session-ended and OPAC refusals are not recorded here | I | N | 04 |
+| `reason_code` | `text` | `NOT NULL`, `CHECK` in the names of `RSN-I02-01` to `10`, `15` and `16`; session-ended and OPAC refusals are not recorded here | I | N | 04 |
 | `copy_id` | `uuid` | `NULL`; references `circulation_copies`; `NULL` when the code was unknown | I | N | 04 |
 | `membership_id` | `uuid` | `NULL`; references `memberships`; removed with the row at the end of `RET-I02-04` (`REQ-I02-044`) | R | Y* | 04 |
 | `actor_principal_id` | `uuid` | `NULL`; references `principals` | R | Y | 04 |
@@ -583,12 +583,13 @@ Lock order `LO-1` is copy then membership in every algorithm that takes both; re
 
 #### ALG-I02-003 Return
 
-**Permission.** `PERM-I02-002`. **Fingerprint.** copy code, condition (`lendable` or `damaged`), entry mode.
+**Permission.** `PERM-I02-002`. **Fingerprint.** copy id, expected loan id, condition (`lendable` or `damaged`), entry mode. The request names the copy and the loan the screen saw (`expected_loan_id`, `NULL` when the copy lookup showed none): `CANDIDATE`, option 1b of `OQ-I02-18`, recommended in the contract document I02-05.
 
 ```text
 1  circulation_tx steps up to the copy lock                               # no membership lock, no membership read (INV-I02-012)
-2  copy = locked copy                      ; none -> NOT_FOUND
-3  loan = the active loan of the copy      ; none (including a copy whose loan closed lost) -> NO_ACTIVE_LOAN  # RSN-I02-08
+2  copy = locked copy named in the request                                # none, or another school's -> NOT_FOUND
+3  loan = the active loan of the copy                                     # none (including a copy whose loan closed lost) -> NO_ACTIVE_LOAN  # RSN-I02-08
+   expected_loan_id is NULL or differs from loan.id                       # stale repeat after the copy was lent again, or a mis-scan -> NO_ACTIVE_LOAN  # RSN-I02-08
 4  UPDATE loans SET state = 'closed', closed_at = clock.now() (after the copy lock), close_outcome = (lendable | damaged), closed_by_principal_id, closed_correlation_id
         WHERE (tenant_id, id) = loan AND state = 'active'                 # row count must be 1, else rollback and count a defect
 5  if damaged: UPDATE copy SET status = 'damaged'; INSERT copy_status_history('damaged_at_return', loan_ref)   # G-I02-03
@@ -596,19 +597,21 @@ Lock order `LO-1` is copy then membership in every algorithm that takes both; re
 7  UPDATE copy SET has_active_loan = false (or status lost, ALG-I02-004); bump the copy version; write_audit_and_outbox; idempotency_complete; commit
 ```
 
-A repeated return with the same key and content within 24 hours replays the first outcome (`REQ-I02-016`); after the key expires the repeat finds no active loan and is refused `NO_ACTIVE_LOAN` (`FM-I02-15`). **Invariants.** `INV-I02-003`, `006`, `008`, `012`.
+A refusal at step 2 or 3 is recorded as any refusal is (`ALG-I02-009`, `REQ-I02-017`, `030`); a return that expects no loan is refused even when the copy now has an active loan, so the service never closes a loan the caller did not see.
+
+A repeated return with the same key and content within 24 hours replays the first outcome (`REQ-I02-016`); after the key expires the repeat expects a closed loan and is refused `NO_ACTIVE_LOAN`, also when the copy has been lent again meanwhile, so the new loan is never closed by a stale repeat (`FM-I02-15`, `TST-I02-DM-045`). **Invariants.** `INV-I02-003`, `006`, `008`, `012`.
 
 #### ALG-I02-004 Record lost
 
-**Permission.** `PERM-I02-004`. Steps as `ALG-I02-003` with outcome `lost`: an active loan is required (`NO_ACTIVE_LOAN` otherwise), the loan closes with `close_outcome = 'lost'`, the copy status becomes `lost`, a `copy_status_history` row of kind `lost` is written, and no amount or payment step exists (`REQ-I02-021`, `024`). Follow-up with the member happens outside the system. **Guard.** `G-I02-04`. **Invariants.** `INV-I02-003`, `006`.
+**Permission.** `PERM-I02-004`. Steps as `ALG-I02-003` with outcome `lost`, the copy and the expected loan named in the request as there: an active loan that is the expected one is required (`NO_ACTIVE_LOAN` otherwise), the loan closes with `close_outcome = 'lost'`, the copy status becomes `lost`, a `copy_status_history` row of kind `lost` is written, and no amount or payment step exists (`REQ-I02-021`, `024`). Follow-up with the member happens outside the system. **Guard.** `G-I02-04`. **Invariants.** `INV-I02-003`, `006`.
 
 #### ALG-I02-005 Record found
 
-**Permission.** `PERM-I02-005`. Lock the copy; require status `lost`, otherwise refuse (a refusal code for "status change not allowed" is not defined in PRD section 4.2, `BLK-I02-DM-04`); apply `SOD-I02-02` if adopted; set status `found`; write a history row with a reason from the `restore_or_found` list; touch no loan. The closed loan is not reopened and a return request for the copy is still refused `NO_ACTIVE_LOAN` (`REQ-I02-058`). **Guard.** `G-I02-05`.
+**Permission.** `PERM-I02-005`. Lock the copy; require status `lost`, otherwise refuse `STATUS_CHANGE_NOT_ALLOWED` (`RSN-I02-16`, defined in PRD v0.4.0); apply `SOD-I02-02` if adopted; set status `found`; write a history row with a reason from the `restore_or_found` list; touch no loan. The closed loan is not reopened and a return request for the copy is still refused `NO_ACTIVE_LOAN` (`REQ-I02-058`). **Guard.** `G-I02-05`.
 
 #### ALG-I02-006 Restore
 
-**Permission.** `PERM-I02-006`. Lock the copy; require status `damaged` or `found` and a reason code; apply `SOD-I02-02` when the copy was lost; set status `lendable`; write a history row of kind `restore`. A restore request for a `lost` copy is refused under the strict two-step reading (`OQ-I02-DM-06`). **Guard.** `G-I02-06`.
+**Permission.** `PERM-I02-006`. Lock the copy; require status `damaged` or `found` and a reason code; apply `SOD-I02-02` when the copy was lost; set status `lendable`; write a history row of kind `restore`. A restore request for a `lost` copy is refused `STATUS_CHANGE_NOT_ALLOWED` (`RSN-I02-16`) under the strict two-step reading (`OQ-I02-DM-06`). **Guard.** `G-I02-06`.
 
 #### ALG-I02-007 Eligibility evaluation
 
@@ -620,11 +623,11 @@ Uses AWBMS `TBL-038` and `ALG-12` unchanged. Scope strings (`CANDIDATE`): `libra
 
 #### ALG-I02-009 Refusal recording
 
-After a business transaction rolls back with a refusal, a second short tenant-bound transaction inserts one `refusal_records` row and one AWBMS `audit_events` row with `outcome = deny`, the reason code, the loan or copy reference and no member reference (`REQ-I02-030`, `INV-I02-010`). If this second transaction fails, the refusal stands, nothing was created, and an alert is raised (AWBMS `ALG-05.F2`); the member reference in `refusal_records` is removed with the row at the end of `RET-I02-04`. An ended session has no actor and is not recorded here (`REQ-I02-060`).
+After a business transaction rolls back with a refusal, a second short tenant-bound transaction inserts one `refusal_records` row and one AWBMS `audit_events` row with `outcome = deny`, the reason code, the loan or copy reference and no member reference (`REQ-I02-030`, `INV-I02-010`). If this second transaction fails, the refusal stands, nothing was created, and an alert is raised (AWBMS `ALG-05.F2`); the member reference in `refusal_records` is removed with the row at the end of `RET-I02-04`. A refused copy status change (`record_lost`, `record_found`, `restore`) is recorded the same way, with `STATUS_CHANGE_NOT_ALLOWED` (`RSN-I02-16`) when the change is not allowed (`REQ-I02-030`, `069`). An ended session has no actor and is not recorded here (`REQ-I02-060`).
 
 #### ALG-I02-010 Late entry
 
-**Permission.** `PERM-I02-011`. A late loan or return is the same algorithm as `ALG-I02-002` or `003` with `entry_mode = 'late'`, a reason from the `late_entry` list and an actual time. Added guards: actual time not after the server time and not earlier than `PRM-I02-05` allows; for a late return, the actual time is not before `loan_start_at`; the member and copy checks use the actual day. The invariant is unchanged: a late loan for a copy that has an active loan is refused `COPY_ON_LOAN`, so there is never a second writer and no offline queue on a device (`REQ-I02-026`, `028`; blueprint rule that offline is resilience, not a dual writer). Optional candidate: an exclusion constraint over `tstzrange(loan_start_at, closed_at)` per copy (`btree_gist`, `UNVERIFIED`) would also refuse a late loan that overlaps a closed loan of the same copy; live loans must use `clock_timestamp()` (`INV-I02-018`) or the constraint would reject legitimate lends. Entries made after the 24-hour key period are late entries with new keys (`OQ-I02-07`).
+**Permission.** `PERM-I02-011`. A late loan or return is the same algorithm as `ALG-I02-002` or `003` with `entry_mode = 'late'`, a reason from the `late_entry` list and an actual time. Added guards: actual time not after the server time and not earlier than `PRM-I02-05` allows; for a late return, which names the copy and the expected loan like a live return, the actual time is not before `loan_start_at`; the member and copy checks use the actual day. The invariant is unchanged: a late loan for a copy that has an active loan is refused `COPY_ON_LOAN`, so there is never a second writer and no offline queue on a device (`REQ-I02-026`, `028`; blueprint rule that offline is resilience, not a dual writer). Optional candidate: an exclusion constraint over `tstzrange(loan_start_at, closed_at)` per copy (`btree_gist`, `UNVERIFIED`) would also refuse a late loan that overlaps a closed loan of the same copy; live loans must use `clock_timestamp()` (`INV-I02-018`) or the constraint would reject legitimate lends. Entries made after the 24-hour key period are late entries with new keys (`OQ-I02-07`).
 
 #### ALG-I02-011 Membership change and staff revocation
 
@@ -713,13 +716,13 @@ The diagram shows that the second desk waits for the copy lock, then sees the co
 | `FM-I02-12` | Wrong or missing school time zone, clock skew | Due and overdue off by a day; time zone `NOT NULL`; fake-clock tests | 002, 007 |
 | `FM-I02-13` | Revocation during a lock wait | Request authorized before the wait completes within `PRM-I02-04`; later requests denied | 011 |
 | `FM-I02-14` | Late entries made in the wrong order | The later loan is refused `COPY_ON_LOAN`; staff enter the earlier return first | 010 |
-| `FM-I02-15` | Return repeated after the 24-hour key expired | `NO_ACTIVE_LOAN`; staff check the member's active loans (`OQ-I02-07`) | 003, 008 |
+| `FM-I02-15` | Return repeated after the 24-hour key expired | `NO_ACTIVE_LOAN`, also when the copy was lent again meanwhile because the request expects the closed loan (`OQ-I02-18` option 1b, candidate); staff check the member's active loans (`OQ-I02-07`) | 003, 008 |
 | `FM-I02-16` | A refused request is retried | Evaluated again; the key row of a refusal does not exist; the outcome may differ | 008 |
 | `FM-I02-17` | A row lock or a retention statement returns no row because an `UPDATE` or `SELECT` policy is missing | Treated as a configuration defect with an alert, never reported as `NOT_FOUND`; caught by `TST-I02-DM-038` and `036` | 001, 014 |
 
 ## 6. Negative test oracles
 
-All entries are `NOT_RUN`. No test exists and none was executed. "Parent" is the requirement or invariant the oracle checks; the PRD's own `TST-I02-001` to `066` stay as written and are not renumbered.
+All entries are `NOT_RUN`. No test exists and none was executed. "Parent" is the requirement or invariant the oracle checks; the PRD's own `TST-I02-001` to `069` stay as written and are not renumbered.
 
 | TST | Parent | Given / When / Then | Level |
 | --- | --- | --- | --- |
@@ -767,6 +770,7 @@ All entries are `NOT_RUN`. No test exists and none was executed. "Parent" is the
 | `TST-I02-DM-042` | `REQ-I02-037`, `029`, `ACC-I02-06` | Given closed loans, when a holder of `overdue.read` or `member-loans.read` selects closed rows, then none is returned; a holder of `exceptions.review` sees only override and late rows; `history.read` sees closed rows and the view is recorded | S |
 | `TST-I02-DM-043` | `REQ-I02-029`, `ALG-I02-016`, `017` | Given a policy, category, reason-list or copy-registration change, when it commits, then one audit row exists with the changed field names and no free text; on rollback none exists | P |
 | `TST-I02-DM-044` | `REQ-I02-011` | Given an overdue threshold of N and a member with N overdue loans in the school-local day, when a lend is requested, then `OVERDUE_BLOCK`, overridable under `REQ-I02-012`; with no threshold set, no block | I |
+| `TST-I02-DM-045` | `REQ-I02-068`, `OQ-I02-18`, `ALG-I02-003`, `FM-I02-15` | Given a return for E-001 expecting loan L1 closed it under key K4, the key retention period has ended and E-001 was lent again as loan L2, when the same return expecting L1 is sent with K4, then it is refused `NO_ACTIVE_LOAN`, the refusal is recorded, L2 stays active and nothing changes | I |
 
 ## 7. Trace: REQ to TBL to PERM to RLS to ALG to TST
 
@@ -800,7 +804,7 @@ Data needs of the UX document (`DN-I02-01` to `18`) against this document. A nee
 | DN-I02 | Served by | Notes |
 | --- | --- | --- |
 | 01 member by code | `TBL-I02-004`, `002`; `ALG-I02-015`, `002` steps 5 to 7; `PERM-I02-001`, `007`, `008` | The display name comes from the identity source (A03, `BLK-I02-06`), not from I02 |
-| 02 copy by code | `TBL-I02-005`, `006` (due date of the active loan); `ALG-I02-002`, `003`; `PERM-I02-001`, `002` | No borrower is returned; the title comes from I01 by `title_ref` |
+| 02 copy by code | `TBL-I02-005`, `006` (id and due date of the active loan); `ALG-I02-002`, `003`; `PERM-I02-001`, `002` | No borrower is returned; the title comes from I01 by `title_ref`; the loan id is the `expected_loan_id` that a return or lost request sends |
 | 03 lend request and outcome | `TBL-I02-006`; AWBMS `TBL-038`; `ALG-I02-002`, `008`; `PERM-I02-001`, `003` | Refusal codes `RSN-I02-nn` |
 | 04 return request | `TBL-I02-006`, `007`; `ALG-I02-003`; `PERM-I02-002` | |
 | 05 refusal catalogue | none; PRD section 4.2 and the contract (issue #6) | `N/A (static catalogue)` |
@@ -831,7 +835,7 @@ Recommended option first. None is decided here.
 | `OQ-I02-DM-03` | What remains of a closed loan after the member link is removed, and are return outcomes a separate table? | 1. Keep the row with the link removed (as written). 2. Roll up to counts by month and category, delete the row. 3. Separate return table | 1 is simplest but dates can single out a person in a small school; 2 is stronger and adds a counts store; 3 splits one state across two rows |
 | `OQ-I02-DM-04` | Separation of duties for restore and override, and step-up for them | 1. `SOD-I02-02` on restore of a lost copy, override reviewed afterward, step-up only for restore and settings. 2. No SoD, review only. 3. Second-person approval of every override | 1 balances `THR-I02-034` against one-person schools (the administrator is the second holder); 3 slows the desk and is not required by `REQ-I02-012` |
 | `OQ-I02-DM-05` | May audit rows of history views and refusal rows name the member? | 1. Audit holds actor and time only; `refusal_records` kept short or dropped. 2. Audit holds the opaque membership id | 1 satisfies `REQ-I02-044` but weakens detection of targeted browsing (`THR-I02-017`); 2 needs a per-row audit retention that AWBMS does not offer at `63c018a` |
-| `OQ-I02-DM-06` | Is `lost` to `lendable` allowed directly (`REQ-I02-057`), and what is the refusal for a disallowed status change? | 1. Strict `lost`, `found`, `lendable`, with a new refusal code. 2. Allow the direct step with a reason | 1 matches SOP case G and `THR-I02-034` but needs a code in PRD section 4.2; 2 needs none and weakens the audit trail |
+| `OQ-I02-DM-06` | Is `lost` to `lendable` allowed directly (`REQ-I02-057`), and what is the refusal for a disallowed status change? | 1. Strict `lost`, `found`, `lendable`, with a new refusal code. 2. Allow the direct step with a reason | 1 matches SOP case G and `THR-I02-034` and uses `RSN-I02-16` (PRD v0.4.0); 2 needs no refusal and weakens the audit trail |
 | `OQ-I02-DM-07` | How is audit read by the auditor? | 1. Reuse AWBMS `audit.search`, and ask AWBMS to record the read (`REQ-I02-054`). 2. An I02 read model | 1 reuses the platform but sees all modules' rows; 2 adds a store |
 | `OQ-I02-DM-08` | Are library settings a typed table or rows of AWBMS `TBL-028` `module_settings`? | 1. Typed `TBL-I02-001` (recommended: `CHECK`s on period, zone and limits). 2. Reuse `TBL-028` key-value rows | 1 adds a table to own and review; 2 reuses platform storage but loses typed checks and needs `value_class` handling. AWBMS has no tenant time zone; `TBL-006` holds a nullable per-principal `time_zone` only |
 
@@ -860,7 +864,7 @@ This document does not edit the PRD or the threat analysis; a separate pull requ
 | `BLK-I02-DM-01` | AWBMS has not admitted a library module and AWBMS v1 Gate 9 has not passed; capability reuse (tenancy, audit, idempotency, retention, hold) is unconfirmed | `BLK-I02-01`; AWBMS ADR-0022 on awbms#136 (closed 2026-12-09T21:53:38Z; candidate path only, admission `PENDING`); `DEC-006` | AWBMS maintainers and repository owner | The AWBMS v1 Gate 9 decision (awbms#124), a post-v1 PRD delta and ADR, and an admission record | #5, #6, #7 |
 | `BLK-I02-DM-02` | Retention periods and the approval of retention scope are not set: closed loans, refusal and lookup records, audit, memberships and copy history; the threat document has no `RET-I02` row for memberships or copy history | `BLK-I02-05`; `APR-I02-03`; `RET-I02-01` to `11` | Process owner and privacy or legal reviewer | A decision per data class, and added retention rows | #5, #7 |
 | `BLK-I02-DM-03` | No process owner has validated the exceptions, the roles, the "assistant" role, the separation-of-duties candidates or the policy values | `BLK-I02-02`, `07`; section 11 of the PRD | Programme owner to name the role | A named role and a review session | #5, #7 |
-| `BLK-I02-DM-04` | `OQ-I02-08` to `11` and `13` change data and algorithms (lookup, request-code recovery, active-loan recording, staff accounts, damage outside return); a refusal code for a disallowed status change is missing | PRD section 12; `OQ-I02-DM-06` | Process owner; PRD owner | Owner decisions; a PRD change | #3, #5, #6 |
+| `BLK-I02-DM-04` | `OQ-I02-08` to `11` and `13` change data and algorithms (lookup, request-code recovery, active-loan recording, staff accounts, damage outside return); the refusal code for a disallowed status change, `RSN-I02-16`, was added in PRD v0.4.0 | PRD section 12; `OQ-I02-DM-06` | Process owner; PRD owner | Owner decisions; a PRD change | #3, #5, #6 |
 | `BLK-I02-DM-05` | Copy identity (I01) and member identity (A03) inputs are unspecified | `BLK-I02-06`; `OQ-I02-DM-01` | Owners of issues #8 and #10 | An input contract for I02 | #5, #6 |
 | `BLK-I02-DM-06` | Not confirmed at `63c018a`: hold covers `DELETE` only, not link removal by `UPDATE` (so `anonymise` is unguarded); no recorded audit reads (`REQ-I02-054`); no per-row audit retention; no module-contributed separation-of-duties rules | AWBMS ERD v0.4.0 section 3.7, matrix section 7, `ALG-15` | AWBMS maintainers | A post-v1 PRD delta or an AWBMS ADR that dispositions these capabilities (ADR-0022 does not) | #5, #6 |
 | `BLK-I02-DM-07` | No security reviewer or database specialist reviewed the locking, the triggers or the policies | `BLK-I02-12` | Security reviewer; database specialist | Named reviewers and dated reviews | #5, #7 |
@@ -882,7 +886,7 @@ Process and human reviews stay `PENDING`; the issue stays open (`DEC-003`).
 | Scope: RLS, ABAC, permissions | Drafted, `CANDIDATE` | Sections 4.1 to 4.6 |
 | Scope: state machine, atomic loan, idempotency, race, revocation, retention and legal hold | Drafted, `CANDIDATE` | Sections 5.2 to 5.6 |
 | Scope: BPMN modeler, XSD and walk-through | `DEFERRED` | This document produces no BPMN 2.0 XML; `BPM-I02-01` to `03` remain Mermaid only and no XSD validation is claimed. Trigger: process owner validation (`PV-I02-03`) and a chosen modeler. Walk-through `PENDING` |
-| Scope: negative oracle | Drafted; `NOT_RUN` | Section 6 (`TST-I02-DM-001` to `044`) |
+| Scope: negative oracle | Drafted; `NOT_RUN` | Section 6 (`TST-I02-DM-001` to `045`) |
 | Scope: no database migration | Satisfied | No DDL; illustrative fragments only |
 | Steps: review with process owner and security | `PENDING` | `BLK-I02-DM-03`, `07` |
 | DoD: evidence and source versions recorded | Drafted; independent review `PENDING` | Header and section 2 |
@@ -898,5 +902,7 @@ It does not claim that any process owner, school, librarian, security reviewer, 
 
 ## Changelog
 
+- v0.2.2 (2026-12-10): independent review fixes of the contract changeset `I02-05` (issue #6, finding `F6-01`, `F6-13`): the return and lost requests name the copy and the expected loan (`expected_loan_id`, `NULL` when none) instead of the loan alone, so that a return for a copy with no active loan is still refused and recorded (`REQ-I02-017`, `030`) and a stale repeat cannot close a later loan (`ALG-I02-003`, `004`, `010`, `FM-I02-15`, `TST-I02-DM-045`, data need `02`); stale statements corrected (baseline versions, `REQ-I02-001` to `069`, `TST-I02-001` to `069`).
+- v0.2.1 (2026-12-10): alignment edits from the contract changeset `I02-05` (issue #6), no change of design intent: `RSN-I02-16` added to the `refusal_records.reason_code` `CHECK` and to `ALG-I02-009` (recording of refused copy status changes, finding returned by PRD v0.4.0 section 17.1); `ALG-I02-005` and `006` refuse with `RSN-I02-16`; stale statements about the missing refusal code corrected (`BLK-I02-DM-04`, `OQ-I02-DM-06`); the return and lost requests name the loan they close, as a candidate for `OQ-I02-18` option 1 (`ALG-I02-003`, `004`, `010`, `FM-I02-15`, data need `02`), with the new oracle `TST-I02-DM-045` (`NOT_RUN`).
 - v0.2.0 (2026-12-10): independent review fixes F5-01 to F5-17 (Document Changeset `I02-04`). Stale awbms#136 statements and the baseline corrected (main `83f7942`, AWBMS ADR-0022); worker-role limits made explicit (`BLK-I02-DM-10`) and `has_active_loan` added as the recommended projection source (`INV-I02-017`); worker `SELECT` and `UPDATE` policies and a state-split `SELECT` policy on `loans` added; separation-of-duties lookup made readable; loan times read from `clock_timestamp()` (`INV-I02-018`); erasure specified for active loans, holds and refusal rows; `member-loans.read` renamed; algorithms `ALG-I02-016` and `017`, failure mode `FM-I02-17`, action `AA-I02-01`, oracles `TST-I02-DM-032` to `044`, question `OQ-I02-DM-08`, the data-need trace table, evidence `EV-I02-DM-11`, the list of findings returned to steps 2 and 3 (section 8.1), and the isolation-level note added; acceptance rows reworded (`Refs #5`).
 - v0.1.0 (2026-12-10): First candidate data model, access model and algorithms for pilot I02 (Document Changeset `I02-04`): tables `TBL-I02-001` to `010`, views `VW-I02-001` to `003`, permissions `PERM-I02-001` to `018`, role templates `RT-I02-01` to `04`, separation of duties `SOD-I02-01` to `05`, policies `RLS-I02-001` to `009`, negative cases `RLN-I02-01` to `12`, algorithms `ALG-I02-001` to `015`, guards `G-I02-01` to `06`, invariants `INV-I02-001` to `016`, failure modes `FM-I02-01` to `16`, worked examples `WE-I02-01` to `05`, oracles `TST-I02-DM-001` to `031` (`NOT_RUN`), questions `OQ-I02-DM-01` to `07`, blockers `BLK-I02-DM-01` to `09`.

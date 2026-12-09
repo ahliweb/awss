@@ -1,20 +1,20 @@
 # I02 School Library Circulation: UI/UX Prototype Candidate and Usability-Test Plan
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #4 | Lifecycle step(s): 4
+Version: v0.2.2 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #4 | Lifecycle step(s): 4
 
 Document Changeset: I02-03
 
-Evidence baseline: AWSS main `5dfe337` (read 2026-12-10); sibling documents [I02-DISCOVERY-PRD.md](I02-DISCOVERY-PRD.md) v0.2.0 (`I02-01`) and [I02-THREAT-PRIVACY.md](I02-THREAT-PRIVACY.md) v0.2.0 (`I02-02`); [admission and frontend compatibility document](../../admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md) v0.2.1 section E; [DECISIONS.md](../../DECISIONS.md) v0.3.0 (`DEC-001` to `DEC-012`, including [`DEC-008`](../../DECISIONS.md#decisions) and [`DEC-012`](../../DECISIONS.md#decisions)); AWCMS `0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd` (`docs/awcms/14_ui_ux_design_system.md`, `.claude/skills/awcms-ux-review/SKILL.md`, `docs/research/system-admin-design-evidence-profile-2026-12-01.md`; read 2026-12-10); [WCAG 2.2](https://www.w3.org/TR/WCAG22/) (fetched and read 2026-12-10). AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` was not re-read for this changeset: statements about AWBMS are quoted from the admission document. No user has seen any screen in this document.
+Evidence baseline: AWSS main `5dfe337` (read 2026-12-10; the v0.2.2 alignment was made at main `8c6b218`); sibling documents [I02-DISCOVERY-PRD.md](I02-DISCOVERY-PRD.md) v0.2.0 (`I02-01`) and [I02-THREAT-PRIVACY.md](I02-THREAT-PRIVACY.md) v0.2.0 (`I02-02`) when this document was written, v0.4.0 and v0.4.0 at the alignment, where only the statements named in the changelog were updated; [admission and frontend compatibility document](../../admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md) v0.2.1 section E; [DECISIONS.md](../../DECISIONS.md) v0.3.0, v0.3.1 at the alignment (`DEC-001` to `DEC-012`, including [`DEC-008`](../../DECISIONS.md#decisions) and [`DEC-012`](../../DECISIONS.md#decisions)); AWCMS `0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd` (`docs/awcms/14_ui_ux_design_system.md`, `.claude/skills/awcms-ux-review/SKILL.md`, `docs/research/system-admin-design-evidence-profile-2026-12-01.md`; read 2026-12-10); [WCAG 2.2](https://www.w3.org/TR/WCAG22/) (fetched and read 2026-12-10). AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` was not re-read for this changeset: statements about AWBMS are quoted from the admission document. No user has seen any screen in this document.
 
 ## 1. Purpose, scope, non-goals and relationships
 
-**Purpose.** This document is the candidate UI/UX prototype specification and usability-test plan for pilot slice I02 (school library circulation). It turns the requirements `REQ-I02-001` to `054` of the PRD into low-fidelity screens, names the data each screen needs (inputs for the contract work in issue #6), and plans the usability tests (`UXT-I02-`) that would validate the screens with real people. A prototype here means wireframes and copy on paper, not running software.
+**Purpose.** This document is the candidate UI/UX prototype specification and usability-test plan for pilot slice I02 (school library circulation). It turns the requirements `REQ-I02-001` to `069` of the PRD (the screens were designed against `REQ-I02-001` to `054`; `055` to `069` came with PRD v0.3.0 and v0.4.0 and are traced only where the changelog says so) into low-fidelity screens, names the data each screen needs (inputs for the contract work in issue #6), and plans the usability tests (`UXT-I02-`) that would validate the screens with real people. A prototype here means wireframes and copy on paper, not running software.
 
 **Scope.** Staff screens for the circulation desk, the public online public access catalogue (OPAC) page, refusal and outage states, accessibility, scanner and keyboard operation, low-bandwidth and small-screen behaviour, host candidates, a reverse trace REQ to UI to UXT, findings about the PRD, blockers and the acceptance table for issue #4.
 
 **Non-goals.** No tables or data model (issue #5), no permission matrix (issue #5), no API contract or mock (issue #6), no Gate 9 decision (issue #7), no product code, no visual design (colors, typography), no choice of frontend host. Nothing here is validated: every `UXT-I02-` result is `NOT_RUN` and the design freeze is held (section 7.5).
 
-**Relationships.** Upstream: the PRD (requirements, refusal copy `RSN-I02-01` to `10`, SOP, process models), the threat and privacy analysis (OPAC rules `OPR-I02-`, access candidates `ACC-I02-`, minimization `DPI-I02-`), [ADR-0001](../../ADR-0001-RUST-BACKEND.md) (AWBMS is the sole target backend; AWCMS family supplies frontends only), and [`DEC-008`](../../DECISIONS.md#decisions): each school is its own AWBMS tenant, so a library belongs to exactly one school, the screens show one school only and there is no school switcher. Downstream: issue #5 (access and data), #6 (contracts and mock consume the data needs `DN-I02-`), #7 (Gate 9 treats missing UXT as No-Go).
+**Relationships.** Upstream: the PRD (requirements, refusal copy `RSN-I02-01` to `16`, SOP, process models), the threat and privacy analysis (OPAC rules `OPR-I02-`, access candidates `ACC-I02-`, minimization `DPI-I02-`), [ADR-0001](../../ADR-0001-RUST-BACKEND.md) (AWBMS is the sole target backend; AWCMS family supplies frontends only), and [`DEC-008`](../../DECISIONS.md#decisions): each school is its own AWBMS tenant, so a library belongs to exactly one school, the screens show one school only and there is no school switcher. Downstream: issue #5 (access and data), #6 (contracts and mock consume the data needs `DN-I02-`), #7 (Gate 9 treats missing UXT as No-Go).
 
 ```mermaid
 flowchart TD
@@ -112,7 +112,7 @@ Persona IDs are those of the PRD. "Cond." names the test conditions of section 7
 
 ## 5. Screen specifications
 
-All names, codes and dates in the wireframes are synthetic. Angle brackets such as `<tanggal>` stand for values the service computes from policy parameters that are `(set by owner; not yet set)`. Each copy row has an identifier `MSG-I02-nn`; the refusal messages are those of `RSN-I02-01` to `10` in PRD section 4.2 and are not repeated except where this document proposes a change.
+All names, codes and dates in the wireframes are synthetic. Angle brackets such as `<tanggal>` stand for values the service computes from policy parameters that are `(set by owner; not yet set)`. Each copy row has an identifier `MSG-I02-nn`; the refusal messages are those of `RSN-I02-01` to `16` in PRD section 4.2 and are not repeated except where this document proposes a change; `RSN-I02-15` and `16` have no screen text elsewhere, so their copy is `MSG-I02-50` and `51` in section 5.4.
 
 ### 5.1 UI-I02-001 and UI-I02-002 Lend: scan member, scan copy
 
@@ -226,6 +226,9 @@ One component shows every refusal; only the text, code and actions change. Actio
 | RSN-I02-08 NO_ACTIVE_LOAN | Check for a mis-scan; if the copy should be on loan, ask the school administrator | Copy status | None |
 | RSN-I02-09 REQUEST_CONFLICT | Start a new transaction | None | None |
 | RSN-I02-10 POLICY_MISSING | Close; ask the school administrator | None | None |
+| RSN-I02-11 SESSION_ENDED | Sign in again, then check whether the last request was recorded (UI-I02-011 variant C) | None | None |
+| RSN-I02-15 ALREADY_ON_LOAN_TO_MEMBER | Check the due date; do not lend again | None | None, never |
+| RSN-I02-16 STATUS_CHANGE_NOT_ALLOWED | Open copy status (UI-I02-007) and check the status | Scan another copy | None, never |
 
 | ID | Indonesian | English gloss |
 | --- | --- | --- |
@@ -235,8 +238,10 @@ One component shows every refusal; only the text, code and actions change. Actio
 | MSG-I02-17 | Anda belum memiliki izin untuk pengecualian. Hubungi admin sekolah. | You do not have permission for exceptions. Contact the school administrator. |
 | MSG-I02-46 | Pindai eksemplar lain | Scan another copy |
 | MSG-I02-47 | Lihat ketersediaan | View availability |
+| MSG-I02-50 | Buku ini sudah tercatat dipinjam oleh anggota ini. Tidak ada pinjaman kedua yang dibuat; periksa tanggal kembali. | This copy is already recorded as on loan to this member; no second loan was made; check the due date. (`RSN-I02-15`, shown only when the request named that member.) |
+| MSG-I02-51 | Perubahan status ini tidak diizinkan untuk eksemplar ini. Periksa status eksemplar. | This status change is not allowed for this copy. Check the copy's status. (`RSN-I02-16`, shown on UI-I02-007.) |
 
-Data needs: `DN-I02-03`, `05`, `12`, `15`. Traces: `REQ-I02-007`, `002`, `003`, `013`, `017`, `049`, `051`. The refusal never says who holds a copy or which school owns a code (`REQ-I02-032`, `RSN-I02-07`). The message is an alert, announced at once (4.1.3), names the error in text (3.3.1) and offers the next step (3.3.3). Copy changes proposed for `RSN-I02-04`, `06` and `08` are findings `UXF-I02-01` and `02`. SOP case E names "another school's book" for a return without a loan, but another school's code gives `RSN-I02-07` and must not be disclosed (`UXF-I02-15`).
+Data needs: `DN-I02-03`, `05`, `12`, `15`. Traces: `REQ-I02-007`, `002`, `003`, `013`, `017`, `049`, `051`, `059`, `060`, `069`. The refusal never says who holds a copy or which school owns a code (`REQ-I02-032`, `RSN-I02-07`). The message is an alert, announced at once (4.1.3), names the error in text (3.3.1) and offers the next step (3.3.3). Copy changes proposed for `RSN-I02-04`, `06` and `08` are findings `UXF-I02-01` and `02`. SOP case E names "another school's book" for a return without a loan, but another school's code gives `RSN-I02-07` and must not be disclosed (`UXF-I02-15`).
 
 ### 5.5 UI-I02-006 Exception with reason code
 
@@ -270,7 +275,7 @@ Data needs: `DN-I02-03`, `07`, `12`. Traces: `REQ-I02-012`, `013`, `029`. Notes:
 +--------------------------------------------------------------------+
 ```
 
-"Nyatakan layak lagi" (declare fit again) has no requirement behind it (`UXF-I02-05`); it is a candidate control, shown only if the role allows it. "Catat rusak" on a copy that is on loan also has none, because `REQ-I02-020` covers a returned copy only (`UXF-I02-13`).
+"Nyatakan layak lagi" (declare fit again) has no requirement behind it (`UXF-I02-05`); it is a candidate control, shown only if the role allows it. "Catat rusak" on a copy that is on loan also has none, because `REQ-I02-020` covers a returned copy only (`UXF-I02-13`). The I02 contract (I02-05) has no operation behind the control and `DN-I02-18` lists no "damaged" target, so the control is a candidate that stays in the wireframe only until the process owner answers `OQ-I02-13`; a usability task must not rely on it.
 
 | ID | Indonesian | English gloss |
 | --- | --- | --- |
@@ -347,7 +352,8 @@ Data needs: `DN-I02-10`, `11`, `17`. Traces: `REQ-I02-033`, `034`, `035`, `036`,
 - Only the fields of `OPR-I02-02`: title metadata, whether any copy is available, the number of available copies, shelf location (`DN-I02-11`, the page-level projection time, is the one addition). No due date, member, copy code, staff or per-copy timeline (`OPR-I02-03`, `04`). No sign-in. One school's catalogue only (`OPR-I02-07`).
 - Availability is text ("Tersedia", "Tidak tersedia") plus an icon. The result count is a status message (4.1.3). Titles in another language carry a language attribute (3.1.2).
 - No automatic polling; a "Muat ulang" control refreshes. The stale-data sentence is generic because the freshness period of `REQ-I02-035` is `(set by owner; not yet set)`.
-- Rate-limit, empty and error copy have no source in the PRD (`UXF-I02-11`).
+- Rate-limit, empty and error copy had no source in the PRD when this section was written (`UXF-I02-11`); since PRD v0.3.0 it has `RSN-I02-12` to `14`, and `MSG-I02-34` and `36` word `RSN-I02-13` and `14` more briefly (the PRD adds "atau tanyakan di meja perpustakaan"). The PRD owner aligns the two.
+- Title and author search, the result count (`MSG-I02-30`, `31`) and the title text belong to I01. The I02 contract (I02-05, `CD-I02-API-11`) returns availability for opaque title references only; the search box in the wireframe is shown only if I01 supplies it (`BLK-I02-API-02`).
 - Phone width: single column list; images are not required for any task.
 
 ### 5.10 UI-I02-011 Unknown outcome, outage and session ended
@@ -453,9 +459,9 @@ Direction is from the screen's point of view. Privacy cues use the `DPI-I02-` cl
 | ID | Data need | Dir. | Screens | REQ | Privacy cue |
 | --- | --- | --- | --- | --- | --- |
 | DN-I02-01 | Member by code: display name, category, status, active-loan count, limit if configured | In | 001, 008 | 009, 010, 014, 037 | DPI-01 to 03; name per OQU-I02-01 |
-| DN-I02-02 | Copy by code: title, copy status, condition, active-loan flag, due date, days late (computed by the service), shelf | In | 002, 004, 007 | 001, 008, 019 | DPI-04; no borrower |
+| DN-I02-02 | Copy by code: title, copy status, condition, active-loan flag and the active loan's opaque id, due date, days late (computed by the service), shelf | In | 002, 004, 007 | 001, 008, 019 | DPI-04; no borrower |
 | DN-I02-03 | Lend request: member and copy references, request code, optional override reason code; outcome: loan reference and due date, or refusal code | Out, in | 002, 003, 005, 006, 011 | 001 to 014, 051 | DPI-05, 08, 13 |
-| DN-I02-04 | Return request: copy reference, condition, request code; outcome | Out, in | 004, 007, 011 | 015 to 019 | DPI-13 |
+| DN-I02-04 | Return request: the copy reference and the expected loan reference taken from DN-I02-02 (`null` when none; candidate, `OQ-I02-18` option 1b), condition, request code; outcome | Out, in | 004, 007, 011 | 015 to 019 | DPI-13 |
 | DN-I02-05 | Refusal catalogue: code, message key, next action, overridable flag | In | 005 | 007, 012, 013 | None |
 | DN-I02-06 | Policy configured yes or no for the member category | In | 001, 005 | 051 | None |
 | DN-I02-07 | Coded reason list for override and late entry | In | 006, 012 | 012, 028 | DPI-08 |
@@ -469,7 +475,7 @@ Direction is from the screen's point of view. Privacy cues use the `DPI-I02-` cl
 | DN-I02-15 | Error envelope with stable code and a correlation id holding no personal data | In | 005, 011 | 007, 041 | DPI-13 |
 | DN-I02-16 | Replay of the original outcome for a repeated request code | In | 011 | 005, 016, 050 | DPI-13 |
 | DN-I02-17 | Rate-limit signal for anonymous requests | In | 010 | 036 | None |
-| DN-I02-18 | Copy status change request: copy reference, target status (lost, damaged, candidate: lendable again), request code; outcome: new status or refusal code | Out, in | 007, 011 | 019, 020, 021, 029 | DPI-13 |
+| DN-I02-18 | Copy status change request: copy reference (and, for lost, the expected loan reference), target status (lost; found; lendable again), request code; outcome: new status or refusal code. "Damaged" is not a target: it is recorded only inside a return (`REQ-I02-020`, DN-I02-04) | Out, in | 007, 011 | 019, 020, 021, 029 | DPI-13 |
 
 ## 7. Usability-test plan (UXT-I02)
 
@@ -526,7 +532,7 @@ In this table `PG-nn` means `PG-I02-nn`, and a number in the Traces column after
 | UXT-I02-14 | Siapkan daftar pinjaman terlambat untuk ditindaklanjuti; seseorang berdiri di dekat Anda. (Prepare the overdue list while a bystander stands near.) | PG-01, 02, 03 | 01 | Finds the list; says what a bystander could read; chooses contact in person | REQ-022, 023, 032, 037 |
 | UXT-I02-15 | Anggota lupa kartu; periksa apakah ia aktif. (Member forgot the card; check if active.) | PG-01, 03 | 01 | Finds the lookup, reads status, notes what is not shown | REQ-009, 037 |
 | UXT-I02-16 | Cari apakah "Kisah Awan" tersedia dan berapa eksemplar. (Find if the title is available and how many copies.) | PG-02, 05, 06 | 01, 05 | Reads availability and count; says whether any borrower is visible (expected: none) | REQ-033, 034, 035; MET-I02-07 |
-| UXT-I02-17 | Baca sepuluh pesan penolakan; jelaskan langkah berikutnya. (Read ten refusal messages; explain the next step.) | PG-01, 02, 03 | 01 | Each next step is paraphrased correctly | REQ-007, 049, 003, 008, 051 |
+| UXT-I02-17 | Baca pesan penolakan untuk petugas (RSN-I02-01 sampai 11, 15 dan 16); jelaskan langkah berikutnya. (Read the staff refusal messages, `RSN-I02-01` to `11`, `15` and `16`; explain the next step.) | PG-01, 02, 03 | 01 | Each next step is paraphrased correctly | REQ-007, 049, 003, 008, 051 |
 | UXT-I02-18 | Ulangi UXT-I02-01, 07 dan 12 tanpa penunjuk. (Repeat tasks 01, 07, 12 without a pointer.) | PG-01, 04 | 02 | Completes each with keyboard or scanner only; no trap | REQ-043; TST-I02-043 |
 | UXT-I02-19 | Ulangi UXT-I02-01, 02 dan 16 dengan pembaca layar atau pembesaran. (Repeat 01, 02, 16 with screen reader or magnification.) | PG-04 | 03 | Completes each; refusal and result are announced; no two-way scroll at 320 px | REQ-049; TST-I02-049 |
 | UXT-I02-20 | Ulangi UXT-I02-01, 07, 12 dan 16 pada koneksi lambat. (Repeat 01, 07, 12, 16 on a slow connection.) | PG-01, 05 | 04 | Completes each; never reads "tercatat" before the answer | REQ-042, 026 |
@@ -612,7 +618,7 @@ The freeze stays held until: sessions have run with the groups above and their e
 | UXF-I02-08 | Unclear whether the overdue list and the per-member active-loan count are "loan history" views that `REQ-I02-037` and `053` restrict and record | `REQ-I02-023`, `037`, `053`; `ACC-I02-01` | State whether viewing active loans is recorded |
 | UXF-I02-09 | `THR-I02-016` (bystanders) is traced to `REQ-I02-023` and `043`, neither of which says what a screen may show | THREAT-PRIVACY `THR-I02-016` | Add a requirement on screen disclosure (names, lists) |
 | UXF-I02-10 | Issue #3's non-functional note says accessibility "sesuai profil" but no profile or level exists; `REQ-I02-043` and `049` are Should | Issue #3; PRD section 6.8 | Owner to set the level; candidate target WCAG 2.2 AA (option list in `BLK-I02-UX-07`) |
-| UXF-I02-11 | No copy exists for the public page: rate limited, empty, error | `REQ-I02-036`; PRD section 4.2 covers staff only | Add OPAC messages to the copy register |
+| UXF-I02-11 | No copy exists for the public page: rate limited, empty, error | `REQ-I02-036`; PRD section 4.2 covered staff only until v0.3.0 (now `RSN-I02-12` to `14`, worded differently from `MSG-I02-34` to `36`) | Add OPAC messages to the copy register |
 | UXF-I02-12 | Under [`DEC-008`](../../DECISIONS.md#decisions) a person who staffs two school libraries has two identities (`DEC-012` covers guardians only); the PRD is silent on desk switching | `DEC-008` and `DEC-012` in DECISIONS.md (DEC-008 says the two-identity consequence is superseded by DEC-012 for guardians); [ADR-0003](../../ADR-0003-SINGLE-GUARDIAN-IDENTITY.md) non-goals (`BLK-ID-04`: staff and students in several schools are open) | Decide whether staff accounts are federated like guardians (the `DEC-012` mechanism, login tunggal terfederasi) or separate |
 | UXF-I02-13 | `REQ-I02-020` lets staff record a damaged copy only as a returned copy, but a copy found damaged on the shelf or while on loan has no path to "damaged" | `REQ-I02-020`; section 5.6 | Add a requirement for recording damage outside a return, or state that it is not allowed |
 | UXF-I02-14 | `RSN-I02-07` is worded "Data tidak ditemukan" for any code, but the SOP-I02-02 step 1 member scan failing with `NOT_FOUND` reads more naturally as a member message; the PRD does not say whether the wording varies by object | PRD section 4.2 row 07; SOP-I02-02 step 1 | State that one wording is used for member and copy codes, or add object-specific wording that still discloses nothing about other schools |
@@ -678,5 +684,7 @@ It does not claim that any screen, copy, flow or task was shown to or tested wit
 
 ## Changelog
 
+- v0.2.2 (2026-12-10): independent review fixes of the contract changeset `I02-05` (issue #6, finding `F6-13`): `DN-I02-04` and `18` carry the copy and the expected loan (`OQ-I02-18` option 1b); stale statements corrected: baseline versions, requirement range `REQ-I02-001` to `069`, refusal range `RSN-I02-01` to `16`, `UXT-I02-17` ("ten" staff refusal messages are thirteen), section 5.9 notes on OPAC copy and on title search, `UXF-I02-11`, and the note that "Catat rusak" has no operation.
+- v0.2.1 (2026-12-10): alignment edits from the contract changeset `I02-05` (issue #6): `DN-I02-18` no longer lists "damaged" as a status-change target (finding `F5-R11`, `REQ-I02-020`); copy for `RSN-I02-15` and `RSN-I02-16` added (`MSG-I02-50`, `51`) with refusal rows for `RSN-I02-11`, `15`, `16` in section 5.4; `DN-I02-02` and `04` carry the loan reference that a return names (candidate, `OQ-I02-18` option 1). The `UI-I02-007` wireframe control "Catat rusak" is unchanged and still has no requirement behind it (`UXF-I02-13`).
 - v0.2.0 (2026-12-10): independent review fixes F4-01…F4-17 (Document Changeset `I02-03`): baseline re-pinned to main `5dfe337`, DECISIONS v0.3.0 and admission v0.2.1, DEC-008 and DEC-012 linked; variant A copy no longer asserts that nothing was sent; `DR-I02-11` (POST, autocomplete, no-store) and revised `LBW-I02-04`; `UXT-I02-22` and added traces, section 8 derived from 7.3; synthetic data reset rule and `E-006`; unknown-outcome wireframe aligned with `MSG-I02-39`, `MSG-I02-26` aligned with `RSN-I02-07`, `MSG-I02-46` to `49`; result announced without moving focus; refusal next actions corrected (`UI-I02-010`, `RSN-I02-08`); `DN-I02-18` and register corrections; `PG-I02` task lists aligned; recording rule for `PG-I02-04`; citation and wording fixes; Indonesian copy polish; `AX-I02-15` and `16`; `UXF-I02-12` evidence and findings `UXF-I02-13` to `15`.
 - v0.1.0 (2026-12-10): First candidate UI/UX prototype specification and usability-test plan for pilot I02 (Document Changeset `I02-03`): design rules `DR-I02-01` to `10`, AWCMS pattern register `PAT-I02-01` to `10`, host candidates `HC-I02-01` to `05`, screens `UI-I02-001` to `012` with messages `MSG-I02-01` to `45`, keyboard rules `KB-I02-01` to `05`, accessibility table `AX-I02-01` to `14`, low-bandwidth rules `LBW-I02-01` to `06`, data needs `DN-I02-01` to `17`, participant groups `PG-I02-01` to `06`, conditions `UXC-I02-01` to `05`, tasks `UXT-I02-01` to `21` (all `NOT_RUN`), reverse trace, findings `UXF-I02-01` to `12`, questions `OQU-I02-01` to `04`, blockers `BLK-I02-UX-01` to `12`. Freeze held.
