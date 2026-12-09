@@ -1,6 +1,6 @@
 # AWSS — Readiness map: school services and priority integrations (groups C, E, F, G, H, K, L, Q, R, S, T)
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #9 | Lifecycle step(s): 1–3 (mapping; no design is frozen)
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #9 | Lifecycle step(s): 1–3 (mapping; no design is frozen)
 
 Document Changeset: RDY-C
 
@@ -141,7 +141,7 @@ Reconciliation compares up to three independent records of the same money: the i
 | OPT-RDY-C-02B | Daily two-way match (ledger against provider report); settlement confirmed by a finance officer comparing the bank statement, recorded with maker and checker | No bank integration; fits a first pilot | Settlement confirmation is manual; error-prone at volume |
 | OPT-RDY-C-02C | Status inquiry for every attempt still pending after a short interval, plus a periodic sweep of pending attempts | Closes the gap when a notification is lost; complements 02A or 02B | Adds provider calls, which must obey the connectivity guard (VF-RDY-C-02) |
 
-Recommendation (candidate): OPT-RDY-C-02C always, OPT-RDY-C-02B for the first pilot, OPT-RDY-C-02A as the target once bank statement handling is reviewed. Exception classes: matched; amount mismatch; paid at provider but missing internally; internal confirmation with no provider record; duplicate; late settlement; refund-linked. Each class has an owner role and a resolution window `(set by owner; not yet set)`. The decision is the owner's (see section 10).
+Recommendation (candidate): OPT-RDY-C-02C always, OPT-RDY-C-02B for the first pilot, OPT-RDY-C-02A as the target once bank statement handling is reviewed. Exception classes: matched; amount mismatch; paid at provider but missing internally; internal confirmation with no provider record; duplicate; late settlement; refund-linked. Each class has an owner role and a resolution window `(set by owner; not yet set)`. Owner decision ([DEC-011](../DECISIONS.md), 2026-12-10, "Bertahap"): the pilot reconciles against the provider settlement report plus a status inquiry before declaring failure (02B with 02C); bank-statement reconciliation (02A) is the target; no bank integration at the start.
 
 ### 5.4 DOKU as an online-only candidate
 
@@ -448,7 +448,7 @@ Owners are roles. All rows are `BLOCKED` until the stated condition is met.
 | ID | Question | Options (recommended first where a recommendation is given) | Consequence of the option |
 | --- | --- | --- | --- |
 | OPT-RDY-C-01 | Which slice discovery starts first | (a) R01 legal register, then S01; (b) S01 first; (c) E-group first; (d) all in parallel | (a) clears `UNVERIFIED` items early and costs no money risk; (b) shows value sooner but its privacy review still needs R01 |
-| OPT-RDY-C-02 | Reconciliation approach | (a) 02B for the pilot, 02C always, 02A as target; (b) 02A from the start; (c) 02B only (letters refer to OPT-RDY-C-02A, 02B and 02C in section 5.3) | (a) needs no bank integration at first; (b) strongest but adds a bank data flow |
+| OPT-RDY-C-02 | Reconciliation approach | (a) 02B for the pilot, 02C always, 02A as target (SELECTED by DEC-011, 2026-12-10); (b) 02A from the start; (c) 02B only (letters refer to OPT-RDY-C-02A, 02B and 02C in section 5.3) | (a) needs no bank integration at first; (b) strongest but adds a bank data flow |
 | OPT-RDY-C-03A | Whistleblowing channel (no recommendation before a threat model) | Interim: existing external or official channel plus a minimal referral register in AWSS | Avoids the insider problem inside AWSS; channel legitimacy `UNVERIFIED`; the register is itself sensitive metadata; lowest-risk interim |
 | OPT-RDY-C-03B | Whistleblowing channel | In-platform, application-level encryption and split key custody, after a threat model | Raises the cost of operator access but not against an operator controlling deployed code; needs key management (`BLK-RDY-C-13`) |
 | OPT-RDY-C-03C | Whistleblowing channel | In-platform, strict access and audit only | Leaves operator and administrator access in place |
@@ -459,7 +459,7 @@ Owners are roles. All rows are `BLOCKED` until the stated condition is met.
 
 | Clause | How this document addresses it | Status |
 | --- | --- | --- |
-| Given settlement is not the same as a payment attempt, then reconciliation is determined | Section 5.1 separates attempt, confirmed payment and settlement; section 5.2 gives invariants; section 5.3 gives reconciliation options with a recommendation | Addressed as a CANDIDATE; owner choice `PENDING` (OPT-RDY-C-02) |
+| Given settlement is not the same as a payment attempt, then reconciliation is determined | Section 5.1 separates attempt, confirmed payment and settlement; section 5.2 gives invariants; section 5.3 gives reconciliation options with a recommendation | Addressed as a CANDIDATE; owner chose OPT-RDY-C-02 (a) in DEC-011 |
 | Given sensitive data, then export and portal are default deny | `CTL-RDY-C-01`, `CTL-RDY-C-02`, `CTL-RDY-C-03`; capability rows L01–L03 | Addressed as a CANDIDATE; threat model `NOT_RUN` |
 | Given an integration without permission, then it is deferred | `CTL-RDY-C-07`; E03, F02 signature, S03, S04, Q04 and Q05 marked deferred with triggers | Addressed |
 | Rebaseline: AWBMS is the sole backend; frontend uses relevant approved AWCMS components only; no dual write, direct database access or legacy runtime dependency; missing upstream prerequisites are explicit blockers | Section 1 and section 6 (foundation columns); section 9 and the `BLK-ADM-nn` references | Addressed |
@@ -488,5 +488,6 @@ Owners are roles. All rows are `BLOCKED` until the stated condition is met.
 - Numbers (windows, thresholds, retention, cohorts) are not set; wherever one is needed the text says it is set by the owner.
 
 ## Changelog
+- v0.2.1 (2026-12-10): record owner decisions DEC-008…DEC-011.
 - v0.2.0 (2026-12-10): independent review fixes F9-01…F9-13. Settlement evidence corrected to the DOKU Settlement Report (Transaction Report is not settlement evidence; one-year retention); payment state machine gains late-notification and refund states; Article 66/69 framing and data-class legend aligned with VF-RDY-C-05 and -06; identifiers renamed to the `…-RDY-C-nn` scheme (`VF-RDY-C`, `CTL-RDY-C`, `INV-RDY-C`, `SLC-RDY-C`, `DSC-RDY-C`, `OPT-RDY-C-01…04`); `INV-RDY-C-11` (replay) and `VF-RDY-C-09` added; whistleblowing options widened to four without a premature recommendation; DEC-006 and ADR-0002 linked; AWBMS identifiers qualified; ten long table cells shortened; acceptance statuses corrected; PR uses `Refs #9`.
 - v0.1.0 (2026-12-10): first draft for issue #9, changeset `RDY-C`. Capability map for 48 capabilities in 11 groups; payments, reconciliation, fee legality and canteen chapter; whistleblowing controls; proposed slices `SLC-RDY-C-01…14`; discovery issue drafts `DSC-RDY-C-01…13`; controls `CTL-RDY-C-01…19`; invariants `INV-RDY-C-01…10`; blockers `BLK-RDY-C-01…15`; options `OPT-RDY-C-01`, `OPT-RDY-C-02`, `OPT-RDY-C-03A…D`, `OPT-RDY-C-04`. Evidence at AWBMS 63c018a and AWSS e1d05d4.

@@ -1,5 +1,5 @@
 # AWSS operational readiness plan (AWBMS Rust platform and frontends)
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #11 | Lifecycle step(s): 1 (plans for 13–18)
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #11 | Lifecycle step(s): 1 (plans for 13–18)
 Document Changeset: OPS-01
 Evidence baseline: AWSS main e1d05d4; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (pin; remote main later observed at 5da4f3fc5fe5c8d7f234add46a25538f135fb8d8, see §2.3); AWCMS-Astro a197165dc0b8bfe65092d5da2e48c67559859b1c; AWCMS-Lynx c2932ecd1675ff5587e6f38ab251cf3e0d07a228; AWCMS 0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd (ADR-0083, legacy reference only); SLSA v1.2 page fetched 2026-12-10; read 2026-12-10.
 
@@ -127,7 +127,7 @@ All values are hypotheses. The CBT figures come from a non-binding research note
 
 ### 4.5 Gap between Smart School aspirations and AWBMS accepted assumptions
 
-This table compares two sets of assumptions; neither is a measurement. The AWBMS figures are PRD §8 assumptions accepted as `PD-05`, and describe back-office editors and administrators, not learners. The 200 and 50 times ratios assume all 10,000 learners sit in one tenant, which is undecided (`BLK-ADM-10`); the CBT note also models distributed school origins.
+This table compares two sets of assumptions; neither is a measurement. The AWBMS figures are PRD §8 assumptions accepted as `PD-05`, and describe back-office editors and administrators, not learners. The 200 and 50 times ratios assume all 10,000 learners sit in one tenant, that is, one school (DEC-008 makes each school a tenant); AWBMS has not yet answered (`BLK-ADM-10`); the CBT note also models distributed school origins.
 
 | Dimension | Smart School aspiration (Blueprint, CBT note) | AWBMS accepted assumption (pin 63c018a) | Gap and consequence |
 | --- | --- | --- | --- |
@@ -294,7 +294,7 @@ The diagram shows the order in which evidence accumulates; this document covers 
 
 ### 10.2 Exit plan candidate: EXIT-01
 
-Owner question for `BLK-OPS-09` (not decided here): is any AWSS product, or any service class of §4.2, to be classified critical or important under the internal cross-portfolio standard, which calls for an exit plan for such products? Options: (a) classify the whole ecosystem important now, so `EXIT-01` is required before Gate 15; (b) classify per service class, for example payments and health separately; (c) defer until the AWBMS admission decision (linked from #2). Recommended: (b), because the BIA classes differ. The AWBMS "critical-class tenant" wording in `OD-05` is a different classification. Until the owner records an answer `EXIT-01` stays a CANDIDATE; the Master Blueprint sustainability note already asks for vendor exit and decommission planning.
+Owner answer ([DEC-010](../DECISIONS.md), 2026-12-10): classify per service class. Payments, health and academic records are important or critical, so `EXIT-01` is required before their first release; other services (public website, library) are normal. The original question was whether any AWSS product, or any service class of §4.2, is to be classified critical or important under the internal cross-portfolio standard; the options were (a) whole ecosystem, (b) per service class, (c) defer, and the owner chose (b). The AWBMS "critical-class tenant" wording in `OD-05` is a different classification. The `EXIT-01` content below stays a CANDIDATE until written and reviewed.
 
 | Element | Candidate content | Status |
 | --- | --- | --- |
@@ -385,7 +385,7 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 | Children's data | Synthetic data only in rehearsals; backups and logs follow child-data retention; no data of real learners in telemetry | §7, §9, OP-05 |
 | Money | Attempt, confirmation and settlement stay distinct; fail closed offline; reconciliation after any outage; no custody without a mandate | §6, §8, `BLK-ADM-17` |
 | Health | Dedicated-deployment option; audited read access; erasure after restore handled explicitly | §4.3, `OBS-13`, `DEP-03` |
-| Tenant model | One tenant versus one tenant per school is undecided (`BLK-ADM-10`); it changes backup granularity and per-tenant restore | §7 |
+| Tenant model | Each school is a tenant (DEC-008); backup granularity and per-tenant restore follow, AWBMS answer pending (`BLK-ADM-10`) | §7 |
 | Supply chain | SBOM at every release; provenance level chosen per risk | §11 |
 | Accessibility | Connectivity states and error messages are text, announced to assistive technology | §6.3 |
 
@@ -401,7 +401,7 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 | BLK-OPS-06 | No reviewed ADR for offline authority; native-client session model undefined | §6.2; `BLK-ADM-08`, `BLK-ADM-11` | AWBMS and Lynx maintainers; repository owner | AWBMS decision on native clients and offline; consumer ADR | #4, #6, #8, #11 |
 | BLK-OPS-07 | Payment mandate, provider contract and a guard design absent | §8 `PRV-03`; `BLK-ADM-17` | Finance process owner; legal counsel; repository owner | Legal mandate, contract, admitted ledger capability | #9, #11 |
 | BLK-OPS-08 | Observability not designed (step 8) and AWBMS telemetry not implemented; thresholds and paging policy owner-set | §9; VF-OPS-13 | AWBMS maintainers; platform operator | Step 8 design; `OBS-14` thresholds recorded | #11, #12 |
-| BLK-OPS-09 | Classification of AWSS products as critical or important is undecided, so the need for `EXIT-01` is unconfirmed | §10.2 | Repository owner | Owner answer to the question in §10.2 | #11 |
+| BLK-OPS-09 | RESOLVED by DEC-010 (2026-12-10): payments, health and academic records are important or critical and need `EXIT-01` before first release; others normal | §10.2 | Repository owner | Closed; `EXIT-01` content still to be written and reviewed | #11 |
 | BLK-OPS-10 | TCO inputs are absent | §13 | Repository owner; finance lead | Provider, hosting and staffing inputs | #11 |
 | BLK-OPS-11 | No AWBMS-backed frontend deployment ADR for Astro or Lynx; no device distribution or validation channel for Lynx | VF-OPS-17 to VF-OPS-21; `BLK-ADM-12` | Consumer maintainers; repository owner | Consumer ADRs naming AWBMS; device matrix | #4, #6, #7, #11 |
 | BLK-OPS-12 | UAT, device validation and process-owner confirmation need real people; they cannot be produced by an agent | DEC-003; §11 | School process owners; consumer maintainers | Scheduled sessions and signed records | #11 |
@@ -450,5 +450,6 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 - It does not claim ISO, SLSA or other standard conformance; it uses SLSA only as a candidate framework (`REF-12`), and the SLSA specification page was fetched on 2026-12-10 only to confirm that it exists.
 
 ## Changelog
+- v0.2.1 (2026-12-10): record owner decisions DEC-008…DEC-011; stale tenant-model wording aligned (FD-03).
 - v0.2.0 (2026-12-10): independent review fixes F11-01…F11-19: staging wording aligned with ADR-0008 `OD-05`; verified-fact IDs renamed `VF-OPS-nn`; six long cells shortened; DEC-003 cited instead of "OD-02"; Gate 15 parity and CI rows and `E09-13`, `E09-14` added; owner question for `BLK-OPS-09`; gap table caveats; TCO table collapsed; minor wording and acceptance-criteria rows.
 - v0.1.0 (2026-12-10): initial candidate operational readiness plan for issue #11 (Document Changeset OPS-01): BIA candidates, recovery and capacity hypotheses reconciled with AWBMS PRD §6–§8, deployment profiles, online-first and offline rules, backup and restore drill plan, provider outage handling, observability requirements, release and exit plan, Gate 9 and Gate 15 evidence split, TCO structure, `NOT_RUN` verification list, `VG-05/09/12` recheck, blocker register `BLK-OPS-01…16`.

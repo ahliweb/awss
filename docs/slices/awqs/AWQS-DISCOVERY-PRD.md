@@ -1,6 +1,6 @@
 # AWQS Discovery PRD, SOP and Process Models (B06 CBT / C03 Question Bank)
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, independent-review findings applied, re-review pending | Issue #16 | Lifecycle step(s): 2
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, independent-review findings applied, re-review pending | Issue #16 | Lifecycle step(s): 2
 Document Changeset: QB-02
 Evidence baseline: AWSS `main` at `e1d05d4` (foundation v0.3.0 merged in PR #13; AWQS v0.2.0 merged in PR #15; AWQS v0.2.1 corrections travel in the same pull request as this document); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` read from the object database on 2026-12-09; external pages fetched on 2026-12-09 and re-checked by independent review on 2026-12-10 (see section 16).
 
@@ -22,6 +22,8 @@ Evidence baseline: AWSS `main` at `e1d05d4` (foundation v0.3.0 merged in PR #13;
 | Issues #17, #18, #19, #20, #21 | Downstream consumers of the requirement and process identifiers defined here. |
 
 **Placement in AWBMS is a candidate, not an admission.** The owner decision of 2026-12-10, recorded as DEC-006 in [DECISIONS.md](../../DECISIONS.md), classifies school domain modules, including B06/C03, as candidate internal AWBMS modules admitted only after AWBMS v1 Gate 9. This document admits nothing: `BLK-QB-001` tracks the admission itself (issue #2) and the CBT workload profile. Two facts at AWBMS `63c018a` bear on it: the AWBMS PRD sizes capacity for editors and administrators only (25 concurrent authenticated users per tenant at scale S1 and 100 at S2, PRD section 8), and a non-binding AWBMS research note dated 2026-11-28 states that CBT "is not admitted into AWBMS v1 by this note" and proposes a separate workload profile. Both are `VERIFIED` readings of those files; neither is a decision about B06/C03.
+
+Owner decision DEC-009 (2026-12-10, [DECISIONS.md](../../DECISIONS.md)): the first slice is the question bank and formative practice only; summative and high-stakes CBT come later, after a workload profile and AWBMS Gate 9. Summative requirements in this document stay as candidates for that later slice.
 
 Identifiers `SRC-QB-nn` (sources) and `OQ-QB-nn` (open questions) are local to this slice. They are not entries of the foundation `REF-nn`, `CON-nn` or `DEC-nnn` registers, and an `OQ-QB` item is an open question for a school role, not a recorded decision.
 
@@ -647,5 +649,6 @@ It does not claim that any process owner, user or reviewer has validated anythin
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): record owner decisions DEC-008…DEC-011.
 - v0.2.0 (2026-12-10): applied independent-review findings F16-01…F16-19: baseline moved to `main` `e1d05d4` and placement text aligned with DEC-006; local identifier prefixes renamed to `SRC-QB` (sources) and `OQ-QB` (open questions) to avoid collision with the foundation `REF-nn` and `DEC-nnn` registers; PAUD attribution corrected; refusal path added to `BPM-QB-001` and `BPM-QB-003`; `REQ-QB-DSC-023` and `027` aligned with the purpose table; compound requirements split; adds `REQ-QB-DSC-041`…`053` with `TST-QB-DSC-041`…`053`, `PER-QB-08`, `OQ-QB-06` and section 10.2; trace reduced to one reverse trace in the UX document; acceptance-criteria statuses made partial where owner or human input is missing; `BLK-QB-009` marked resolved.
 - v0.1.0 (2026-12-09): initial candidate discovery PRD, SOP and process models for B06/C03 (Changeset QB-02), written from desk research with no user evidence; introduced `REQ-QB-DSC-001`…`040`, `TST-QB-DSC-001`…`040`, `PER-QB-01`…`07`, `CHK-01`…`15`, `SOP-QB-001`…`004`, `BPM-QB-001`…`004`, `MET-QB-001`…`012`, five open decisions, `BLK-QB-001`…`013` and seven source references (their prefixes were renamed in v0.2.0).

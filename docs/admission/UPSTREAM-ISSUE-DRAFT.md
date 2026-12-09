@@ -1,6 +1,6 @@
 # Upstream issue for `ahliweb/awbms`
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — filing chosen by the owner (DEC-007); not yet filed | Issue #2 | Lifecycle step: 1
+Version: v0.2.1 | 2026-12-10 | Status: Filed 2026-12-10 as ahliweb/awbms#136; disposition request 4 added the same day (https://github.com/ahliweb/awbms/issues/136#issuecomment-7566434896) | Issue #2 | Lifecycle step: 1
 
 Document Changeset: ADM-01
 
@@ -43,6 +43,7 @@ Findings that concern this repository:
 1. **Admission path.** Do AWBMS maintainers accept, as a candidate path, internal admission of school-domain modules after the v1 platform Gate 9, owned by AWBMS maintainers and opened through a post-v1 PRD delta and ADR? Answer: accepted as a candidate, declined, or deferred to a named milestone. If the maintainers prefer another path, state it; AWSS does not request one.
 2. **Milestone.** Name the AWBMS milestone at which such an admission could be opened (for example, the recorded v1 Gate 9 outcome in #124), or state that none can be named yet.
 3. **Prerequisite triage.** For each prerequisite below that carries a question, record one of: planned in a named wave or milestone, candidate for later admission, or out of scope for AWBMS.
+4. **Federated sign-in (`OQ-01`), added the same day as an issue comment.** AWSS uses one AWBMS tenant per school (DEC-008), and a guardian with children in different schools, possibly of different foundations, must have exactly one identity: one login account, one password and one second factor, federated to a principal in each school tenant (DEC-012). Would AWBMS answer `OQ-01` (is federated sign-in in v1, using the provisional tables `TBL-016` and `TBL-017` kept by ADR-0014 group D) with yes, or admit it post-v1, so that one identity realm can link one guardian account to principals in several tenants? Please also record how step-up and second factor, revocation (`REQ-006`) and per-tenant session binding (ADR-0016) apply to a federated subject. Not asked: no change to ADR-0014 group A, no global identity table, no cross-tenant data read, no v1 scope change beyond what AWBMS decides for `OQ-01`. AWSS blocker IDs: `BLK-ADM-09` and `BLK-ADM-10`; see ADR-0003.
 
 ### Missing prerequisites (IDs from the AWSS register)
 
@@ -58,7 +59,7 @@ The AWSS blocker register is section F of the evidence document. `BLK-ADM-04`, `
 | `BLK-ADM-07` | School contracts and a consumer-usable mock | Step 8 status; ADR-0018 A2 | Will admitted modules follow the step 8 conventions and the same mock approach? |
 | `BLK-ADM-08` | Session model for native clients (no server-side broker) | ADR-0016 group A and its revisit trigger | Does a native persona app count as "a consumer that cannot run a server-side broker"? |
 | `BLK-ADM-09` | Student, guardian and teacher personas, roles, attributes; guardian–child relation; minors' data class | PRD §3; matrix §3.2; ADR-0015 group D | Would identity extensions for these belong to `CAP-03` or to a school module? |
-| `BLK-ADM-10` | Organisation hierarchy; tenant model for multi-school foundations | ERD scope table (offices not modelled); ADR-0014 group A | Is a foundation one tenant with schools as business scopes, or one tenant per school? |
+| `BLK-ADM-10` | Organisation hierarchy; tenant model for multi-school foundations | ERD scope table (offices not modelled); ADR-0014 group A | AWSS chose one tenant per school (DEC-008); does AWBMS see a conflict with ADR-0014 group A? |
 | `BLK-ADM-11` | School workload (CBT peaks) and deployment topology (school edge, offline) | PRD §8; `OD-05`; CBT research | Would a school workload profile and a deployment exception ADR be considered after v1? |
 | `BLK-ADM-14` | Consumer validation and parity | Step 4 §5 (`SC-1`…`SC-5`); `VG-05` | None beyond tracking |
 | `BLK-ADM-15` | Private, rights-controlled media for learning content | OpenAPI (`visibility: private` only on blog schemas) | Is private media delivery an AWBMS platform candidate? |
@@ -69,7 +70,7 @@ The AWSS blocker register is section F of the evidence document. `BLK-ADM-04`, `
 
 ### Suggested closing criteria
 
-- Given this request, when AWBMS maintainers review it, then each of the three requested dispositions is answered with a recorded outcome (accepted as a candidate, declined, or deferred to a named milestone), without changing v1 scope or any gate.
+- Given this request, when AWBMS maintainers review it, then each of the four requested dispositions is answered with a recorded outcome (accepted as a candidate, declined, or deferred to a named milestone), without changing v1 scope or any gate.
 - Given the prerequisite table, then each row that asks a question has a disposition: planned (with wave or milestone), candidate for later admission, or out of scope.
 - Given any answer, then no AWBMS module, table or path is created by this issue.
 
@@ -88,6 +89,7 @@ The AWSS blocker register is section F of the evidence document. `BLK-ADM-04`, `
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): status updated to filed (awbms#136); request 4 (`OQ-01`) added; `BLK-ADM-10` question aligned with DEC-008 (FD-05).
 - v0.2.0 (2026-12-10), independent review fixes F2-01…F2-11: `BLK-ADM-18` evidence corrected; request 3 limited to rows that carry a question; closing criteria retitled "Suggested"; filing-after-merge note added.
 - v0.2.0 (2026-12-10): finalised for `ADM-OPT-1` after the owner decision (DEC-006) and the choice to file (DEC-007); title in the AWBMS tracker style; requested decision 1 reworded as a request for disposition of a candidate path; `BLK-FND-01` mapping added; `BLK-ADM-01` removed (resolved); options 2 and 3 edit notes removed. Not yet filed.
 - v0.1.0 (2026-12-09): draft for issue #2, changeset `ADM-01`. Not filed.

@@ -1,5 +1,5 @@
 # AWSS Readiness Map: Library, Health, Boarding, Mosque, Religious Services, Bereavement and AI (groups I, J, M, N, O, P, U)
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #10 | Lifecycle step(s): 1–3 (mapping only)
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #10 | Lifecycle step(s): 1–3 (mapping only)
 Document Changeset: RDY-J
 Evidence baseline: AWSS main `e1d05d4` (read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-10); the issue #2 analysis (document changeset ADM-01 and [ADR-0002](../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md); blocker IDs `BLK-ADM-01…20` as read on 2026-12-10, see the #2 pull request for the current state); the I02 drafts of issue #3 (changesets I02-01 and I02-02, as read on 2026-12-10); primary legal texts and standards pages fetched 2026-12-10 (section 2.2; independent review fixes F10-01…F10-15 applied). No interview, observation, survey or usability test has been performed.
 
@@ -269,7 +269,7 @@ Recommended first discovery wave (CANDIDATE): SLC-RDY-J-01, -02 and -04, because
 
 ### 7.1 Tenant and foundation delegation
 
-A foundation may run a school, a pondok and a mosque. The #2 analysis leaves the tenant model open (`BLK-ADM-10`); AWBMS ADR-0014 group A (as cited there) gives one tenant per principal. Candidate controls, each `CANDIDATE`: a mosque or pondok data scope is separable from the school scope; a person active in several scopes holds one principal per tenant, with explicit consent for any cross-scope sharing; no report merges scopes without both owners' approval. Owner decision needed (`BLK-RDY-J-17`).
+A foundation may run a school, a pondok and a mosque. The #2 analysis leaves the tenant model open (`BLK-ADM-10`); DEC-008 settles schools only (one tenant per school), and pondok and mosque remain open (`BLK-RDY-J-17`); AWBMS ADR-0014 group A (as cited there) gives one tenant per principal. Candidate controls, each `CANDIDATE`: a mosque or pondok data scope is separable from the school scope; a person active in several scopes holds one principal per tenant, with explicit consent for any cross-scope sharing; no report merges scopes without both owners' approval. Owner decision needed (`BLK-RDY-J-17`).
 
 ### 7.2 Children's data and data minimisation
 
@@ -430,5 +430,6 @@ I02 blockers `BLK-I02-01…` keep their own owners and are not duplicated here.
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): DEC-008 scope note for pondok and mosque tenant model (FD-10).
 - v0.2.0 (2026-12-10): independent review fixes F10-01…F10-15 (AWBMS issue #70 misattribution removed; Permenkes 24/2022 Art. 3 and UU 23/2011 / MK 86/PUU-X/2012 statements corrected; local references renamed to `SRC-RDY-J-01…10`; AI controls extended; blocker references corrected).
 - v0.1.0 (2026-12-10): initial readiness map for groups I, J, M, N, O, P and U (31 capabilities); local references (since renamed); slices `SLC-RDY-J-01…12`; discovery drafts `DIS-RDY-J-01…12`; candidate invariants `INV-RDY-J-01…14`; blockers `BLK-RDY-J-01…18`.

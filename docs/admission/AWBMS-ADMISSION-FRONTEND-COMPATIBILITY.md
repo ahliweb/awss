@@ -1,6 +1,6 @@
 # AWSS — AWBMS admission reconciliation and AWCMS frontend compatibility
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — owner placement decision recorded (DEC-006); AWBMS maintainer admission PENDING; pending independent review | Issue #2 | Lifecycle step: 1
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — owner placement decision recorded (DEC-006); AWBMS maintainer admission PENDING; pending independent review | Issue #2 | Lifecycle step: 1
 
 Document Changeset: ADM-01
 
@@ -342,7 +342,7 @@ The diagram shows the chosen ownership once AWBMS maintainers admit school modul
 
 ### D.4 Sub-decisions that remain open under any option
 
-- **Tenant model for multi-school foundations** — is a foundation one tenant with schools as business scopes, or is each school a tenant? AWBMS ADR-0014 group A decides that a principal belongs to one tenant and that a person in two tenants has two principals; a guardian with children in two schools would then hold two identities if schools are tenants (`BLK-ADM-10`).
+- **Tenant model for multi-school foundations** — is a foundation one tenant with schools as business scopes, or is each school a tenant? AWBMS ADR-0014 group A decides that a principal belongs to one tenant and that a person in two tenants has two principals; a guardian with children in two schools would then hold two identities if schools are tenants (`BLK-ADM-10`). AWSS-side choice: DEC-008 (2026-12-10) selected one tenant per school; DEC-012 adds one federated guardian identity across school tenants ([ADR-0003](../ADR-0003-SINGLE-GUARDIAN-IDENTITY.md)), requested as disposition 4 (`OQ-01`) on ahliweb/awbms#136. The question to the AWBMS maintainers remains open.
 - **Deployment topology** — AWBMS `OD-05` is one shared multi-tenant deployment per environment, with a dedicated deployment as an exception recorded in its own ADR. The CBT research proposes a school-edge ADR as such an exception; it is not accepted (`BLK-ADM-11`).
 - **Admin-surface ownership for school staff** (`BLK-ADM-13`).
 
@@ -437,8 +437,8 @@ Owners are roles. "Affects" lists AWSS issues. Every row is `BLOCKED` until its 
 | `BLK-ADM-06` | Inventory, procurement, booking, HR, tax, CRM and channel capabilities absent; part of `BLK-FND-01` | Delta research §3 (deferred descriptors) | AWBMS repository owner (as `BLK-FND-01`); AWBMS maintainers | Per-capability AWBMS owner and admission decision | #9, #10 |
 | `BLK-ADM-07` | AWBMS contract is draft; no school contract; the mock replays examples and is not a consumer generator | Step 8 status; ADR-0018 A2 | AWBMS maintainers | Accepted contract at AWBMS Gate 9; contract for admitted school modules | #6, #7, #18, #19 |
 | `BLK-ADM-08` | Native-client session model undefined (broker assumes a server side) | ADR-0016 A1 and revisit; Lynx ADR-0004 | AWBMS maintainers; AWCMS-Lynx maintainers | AWBMS decision on native clients; Lynx `awbms` profile ADR | #4, #6, #8, #11 |
-| `BLK-ADM-09` | No school personas, role templates or attributes (student, guardian, teacher); no guardian–child relation; minors' data not classified | PRD §3; matrix §3.2; ADR-0015 D | AWBMS maintainers; school process owner | Identity extension admitted with AWBMS; process-owner requirements | #3, #5, #8, #16, #17 |
-| `BLK-ADM-10` | Organisation hierarchy not modelled; tenant model for multi-school foundations undecided | No organisation hierarchy in PRD, Blueprint, authorization matrix or ERD at 63c018a (search "hierarch": no hit); only flat `business_scope_assignments` (`TBL-023`); legacy `offices` family "not modelled; scope unconfirmed" (ERD §6); ADR-0014 A | AWBMS maintainers; repository owner | Tenant-model decision and admitted structure | #5, #8, #9 |
+| `BLK-ADM-09` | No school personas, role templates or attributes (student, guardian, teacher); no guardian–child relation; minors' data not classified | PRD §3; matrix §3.2; ADR-0015 D | AWBMS maintainers; school process owner | Identity extension admitted with AWBMS (guardian identity: DEC-012 and request 4 on awbms#136); process-owner requirements | #3, #5, #8, #16, #17 |
+| `BLK-ADM-10` | Organisation hierarchy not modelled; tenant model for multi-school foundations: AWSS side chosen (DEC-008), AWBMS answer pending | No organisation hierarchy in PRD, Blueprint, authorization matrix or ERD at 63c018a (search "hierarch": no hit); only flat `business_scope_assignments` (`TBL-023`); legacy `offices` family "not modelled; scope unconfirmed" (ERD §6); ADR-0014 A | AWBMS maintainers; repository owner | AWBMS answer in ahliweb/awbms#136 and admitted structure | #5, #8, #9 |
 | `BLK-ADM-11` | School workload and deployment topology exceed v1 assumptions (CBT, school edge, offline) | PRD §8; `OD-05`; CBT research; `sync_storage` is part of `BLK-FND-01` | Repository owner; AWBMS maintainers | Accepted workload profile and deployment ADR | #11, #19, #21 |
 | `BLK-ADM-12` | No frontend repository names AWBMS as backend | Astro ADR-0038/0057; Lynx profiles | Frontend maintainers; repository owner | Consumer ADR in each frontend used by AWSS | #4, #6, #7, #11, #12 |
 | `BLK-ADM-13` | Owner of school staff and SYSTEM admin screens undecided | ADR-0013; awcms ADR-0051 | Repository owner; AWCMS maintainers | Admin-surface decision for AWSS | #4, #6, #12 |
@@ -543,6 +543,7 @@ Frontends and references: [AWCMS-Astro ADR-0014][astro-0014], [ADR-0038][astro-0
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): record owner decisions DEC-008…DEC-012; `BLK-ADM-10` description aligned (FD-04).
 - v0.2.0 (2026-12-10), independent review fixes F2-01…F2-11: `BLK-ADM-18` evidence corrected (ahliweb/awbms#70 is data-intelligence research, not an AI item); `BLK-ADM-10` evidence reworded; group sets in §C.2 aligned with the catalogue; ADR-0013 reading narrowed in §E.3; Lynx CORS cite; §G states `Refs #2`.
 - v0.2.0 (2026-12-10): owner decision recorded (`ADM-OPT-1`, DEC-006) and upstream issue chosen (DEC-007); reconciled with foundation v0.3.0 (`REF-nn`, `CON-nn`, `BLK-FND-01` mapped in §A.5, §C.2 and §F; AWSS pin `e1d05d4`); §B.3, §D, §F, §G and §H updated; `BLK-ADM-01` resolved, owners and unblock conditions of `BLK-ADM-02`…`-06`, `-11`, `-17` revised; mermaid sentences added. Evidence in §A to §C and §E unchanged. No test, build or benchmark was run; nothing is approved and no AWBMS admission is claimed.
 - v0.1.0 (2026-12-09): first draft for issue #2, changeset `ADM-01`. Evidence baseline at the pins above; v1 scope and admission rule; mapping of every legacy foundation reference and every group A…U; three placement options with the eleven-criterion assessment and a recommendation (decision pending in ADR-0002); compatibility verdicts for AWCMS-Astro, AWCMS-Lynx, the AWCMS admin UI and AWCMS-One; blockers `BLK-ADM-01`…`BLK-ADM-20`; acceptance trace for issue #2; consequences for downstream issues. No test, build or benchmark was run; nothing is approved.
