@@ -1,6 +1,6 @@
 # I02 School Library Circulation and Membership: Discovery Plan and PRD
 
-Version: v0.4.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 2
+Version: v0.4.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 2
 
 Document Changeset: I02-01
 
@@ -633,7 +633,7 @@ Role that can satisfy it: the person with authority over library rules in a part
 | ID | Evidence that would satisfy validation | Status |
 | --- | --- | --- |
 | PV-I02-01 | A named role confirms the single-active-loan rule for a physical copy, and that no override is ever allowed | PENDING |
-| PV-I02-02 | The role confirms or corrects membership eligibility rules and the ten policy parameters PAR-I02-01 to 09 and 11, including the coded reason lists; `PAR-I02-10` is for the repository owner | PENDING |
+| PV-I02-02 | The role confirms or corrects membership eligibility rules and the twelve policy parameters PAR-I02-01 to 09, 11, 12 (school time zone) and 14 (export roles), including the coded reason lists; `PAR-I02-10` is for the repository owner and `PAR-I02-13` is the platform value, fixed | PENDING |
 | PV-I02-03 | The role confirms the exception list (cases A to H) and the outage procedure by walking through `SOP-I02-02` to `SOP-I02-06` | PENDING |
 | PV-I02-04 | The role confirms that fines, payments and automatic sanctions stay out of the first slice | PENDING |
 | PV-I02-05 | The role confirms the OPAC rule: availability only, no member identity, and decides whether due dates may ever be shown | PENDING |
@@ -765,6 +765,7 @@ Version v0.4.0 answers the findings G1 to G10 that the [#5 data design](I02-DATA
 
 ## Changelog
 
+- v0.4.1 (2026-12-10): consistency sweep 2026-12-10: `PV-I02-02` extended to the school-value parameters `PAR-I02-12` and `PAR-I02-14` added in v0.4.0; `PAR-I02-10` (owner) and `PAR-I02-13` (platform value) unchanged.
 - v0.4.0 (2026-12-10): findings of step 5 to 7 returned to step 2 (G1 to G10): `REQ-I02-067` to `069` and `TST-I02-067` to `069` (`NOT_RUN`); `PAR-I02-12` to `14`; `RSN-I02-16`; `REQ-I02-005`, `006`, `016`, `022`, `044`, `048`, `053`, `057` reworded (G2, G7, G6, G3, G5, G4); `OQ-I02-14` to `18`; `BLK-I02-15`; `BLK-I02-01` updated (G10); section 17 extended (17.1); after review: privacy-officer path corrected (`RB-33`, `SOD-04`), `REQ-I02-030` extended to refused copy status changes, `REQ-I02-004` uses the school time zone, `OQ-I02-18` and `PAR-I02-13` reframed, F5-R mapping added.
 - v0.3.0 (2026-12-10): findings of step 4 returned to step 2 (`UXF-I02-01` to `12`): `REQ-I02-055` to `066` and `TST-I02-055` to `066` (`NOT_RUN`); `PAR-I02-07` to `11`; `RSN-I02-04`, `06`, `08` reworded and `RSN-I02-11` to `15` added; `REQ-I02-012`, `017`, `023`, `028`, `037`, `045`, `050`, `053` reworded; loan history defined; `SOP-I02-02`, `04`, `05`, `06` steps and cases G and H; `Q-I02-24` to `26`; `OQ-I02-08` to `13`; `BLK-I02-14`; section 17 added; review fixes F3b-01 to 11 applied.
 - v0.2.0 (2026-12-10): independent review fixes F3-01…F3-26: current pins and `REF-nn`/`DEC-nnn` names; placement per DEC-006; `BLK-I02-13`; compound requirements split; `REQ-I02-049` to `054` and `TST-I02-049` to `054` added; `OQ-I02-06`, `OQ-I02-07`; refusal copy, SOP and diagram wording; American spelling.

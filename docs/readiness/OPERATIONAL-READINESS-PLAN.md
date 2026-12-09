@@ -1,7 +1,7 @@
 # AWSS operational readiness plan (AWBMS Rust platform and frontends)
-Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #11 | Lifecycle step(s): 1 (plans for 13–18)
+Version: v0.2.2 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #11 | Lifecycle step(s): 1 (plans for 13–18)
 Document Changeset: OPS-01
-Evidence baseline: AWSS main e1d05d4; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (pin; remote main later observed at 5da4f3fc5fe5c8d7f234add46a25538f135fb8d8, see §2.3); AWCMS-Astro a197165dc0b8bfe65092d5da2e48c67559859b1c; AWCMS-Lynx c2932ecd1675ff5587e6f38ab251cf3e0d07a228; AWCMS 0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd (ADR-0083, legacy reference only); SLSA v1.2 page fetched 2026-12-10; read 2026-12-10.
+Evidence baseline: AWSS main e1d05d4; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (pin; remote main later observed at 5da4f3fc5fe5c8d7f234add46a25538f135fb8d8 on 2026-12-10 and at 31457d01ec922442cafe1fe5ba07e9eb9fd20073 on 2026-12-10, see §2.3); AWCMS-Astro a197165dc0b8bfe65092d5da2e48c67559859b1c; AWCMS-Lynx c2932ecd1675ff5587e6f38ab251cf3e0d07a228; AWCMS 0fdd00ab6f04db11bdbcbb50ca8d0a2aecc2c9cd (ADR-0083, legacy reference only); SLSA v1.2 page fetched 2026-12-10; read 2026-12-10.
 
 IDs introduced here: `VF-OPS-01…21` (verified facts), `OP-01…08`, `BK-01…09`, `BIA-01…06`, `WLD-01…06`, `DEP-01…06`, `OFF-01…07`, `RCV-01…09`, `PRV-01…07`, `OBS-01…14`, `E09-01…14`, `E15-01…15`, `NR-01…14`, `TCO-01…12`, `EXIT-01` (candidate), `BLK-OPS-01…16`. Existing namespaces are unchanged: capabilities `A01`…`U03`, `REF-nn`, `CON-nn`, `DEC-nnn`; AWBMS identifiers (`REQ-`, `PD-`, `OD-`, `AS-`, `VG-`, `MET-`) are cited, never redefined.
 
@@ -28,7 +28,7 @@ IDs introduced here: `VF-OPS-01…21` (verified facts), `OP-01…08`, `BK-01…0
 | [ADR-0001 Rust backend](../ADR-0001-RUST-BACKEND.md) | Upstream. AWBMS is the sole system of record; no fallback backend; Gate 9 is not verification gate VG-09. |
 | [Reference validation](../REFERENCE-VALIDATION.md) | Upstream. Conflicts `CON-01`, `CON-08`, `CON-10`, `CON-11`, `CON-14` and `CON-17` are addressed here as candidates; `REF-12` (SLSA) is used in §12. |
 | [Engineering roadmap](../ENGINEERING-ROADMAP.md) | Upstream. Baseline-before-targets and 3–5 year TCO rules. |
-| Issue #2 admission and frontend compatibility analysis | Sibling and dependency. Blocker IDs `BLK-ADM-01…20` from that analysis are cited by number. That analysis was still being edited when this document was written, so the IDs must be re-aligned when #2 merges (`BLK-OPS-16`). |
+| Issue #2 admission and frontend compatibility analysis | Sibling and dependency. Blocker IDs `BLK-ADM-01…20` from that analysis are cited by number. That analysis has since merged (pull requests #24 and #32); the cited IDs were re-checked on 2026-12-10 and each exists with the meaning used here (`BLK-OPS-16`). |
 | AWBMS upstream admission issue (linked from #2) | Downstream consumer of the workload and deployment questions in `BLK-OPS-02` and `BLK-OPS-04`. Per [DEC-006](../DECISIONS.md), school domain modules are candidate internal AWBMS modules admitted after AWBMS v1 Gate 9. |
 | Readiness maps for other domain groups (#8, #9, #10) | Siblings. Each group's service class below is a pointer, not a duplicate of their slice analysis. |
 
@@ -67,7 +67,7 @@ IDs introduced here: `VF-OPS-01…21` (verified facts), `OP-01…08`, `BK-01…0
 
 ### 2.3 Drift since the pin
 
-Remote AWBMS `main` was observed on 2026-12-10 at `5da4f3fc5fe5c8d7f234add46a25538f135fb8d8` (committed 2026-12-09T20:59:26Z), 14 commits after the pin. The commit comparison lists changes to ADRs (including new ADR-0020 and ADR-0021), a supply-chain document, a security re-review and the step 5–8 artefacts. Those files were NOT read as evidence for this document. Only `gates.json` was re-read at that commit: `VG-05`, `VG-09` and `VG-12` are still `OPEN`. Whether to refresh the pin before review is a decision for the AWSS maintainers (`BLK-OPS-03`).
+Remote AWBMS `main` was observed on 2026-12-10 at `5da4f3fc5fe5c8d7f234add46a25538f135fb8d8` (committed 2026-12-09T20:59:26Z), 14 commits after the pin; a later read on 2026-12-10 found `main` at `31457d01ec922442cafe1fe5ba07e9eb9fd20073` (committed 2026-12-09T21:43:09Z), 18 commits after the pin (`gh api` compare, 2026-12-10). The commit comparison lists changes to ADRs (including new ADR-0020 and ADR-0021), a supply-chain document, a security re-review and the step 5–8 artefacts. Those files were NOT read as evidence for this document. Only `gates.json` was re-read at that commit: `VG-05`, `VG-09` and `VG-12` are still `OPEN`. Whether to refresh the pin before review is a decision for the AWSS maintainers (`BLK-OPS-03`).
 
 ## 3. Operating principles (candidates)
 
@@ -395,7 +395,7 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 | --- | --- | --- | --- | --- | --- |
 | BLK-OPS-01 | No process-owner BIA review and no RTO and RPO decision for any school service class | §4; no owner record | School process owners; repository owner | Reviewed `BIA-01…06` and recorded objectives per class | #3–#10, #11 |
 | BLK-OPS-02 | School workload (10,000 CBT sessions) exceeds AWBMS S1 and S2 assumptions by one to two orders of magnitude; no accepted workload profile or school-edge ADR | §4.5; VF-OPS-03, VF-OPS-15; `BLK-ADM-11` | Repository owner; AWBMS maintainers | Accepted workload profile and a deployment ADR or a decision to keep CBT out of scope | #11, #19, #21 |
-| BLK-OPS-03 | AWBMS has no application, deployment or benchmark; `VG-05/09/12` OPEN at the pin and at 5da4f3f; the pin is 14 commits behind remote main | §2.3; `BLK-ADM-03`, `BLK-ADM-20` | AWBMS maintainers; AWSS maintainers for the pin | AWBMS Gate 9 and implemented platform; decision to refresh the pin | #6, #7, #11, #12 |
+| BLK-OPS-03 | AWBMS has no application, deployment or benchmark; `VG-05/09/12` OPEN at the pin and at 5da4f3f; the pin is 18 commits behind remote main (`31457d0`, read 2026-12-10; 14 commits behind at `5da4f3f`) | §2.3; `BLK-ADM-03`, `BLK-ADM-20` | AWBMS maintainers; AWSS maintainers for the pin | AWBMS Gate 9 and implemented platform; decision to refresh the pin | #6, #7, #11, #12 |
 | BLK-OPS-04 | No defined pre-production environment for a school pilot; AWBMS names "staging" without defining or deploying it; dedicated deployment for health or CBT is an unrecorded exception | §5; VF-OPS-07; AWBMS names "staging" (ADR-0008 `OD-05`, `REQ-081`) without defining or deploying it | Repository owner; AWBMS maintainers | ADR stating environments and any dedicated deployment | #11, #19, #21 |
 | BLK-OPS-05 | Backup mechanism and point-in-time recovery capability undecided; production-like snapshot and a backup in a separate failure domain not available | §7; VF-OPS-08, VF-OPS-09 | AWBMS maintainers; platform operator | Platform decision and an available synthetic production-like snapshot | #11, #21 |
 | BLK-OPS-06 | No reviewed ADR for offline authority; native-client session model undefined | §6.2; `BLK-ADM-08`, `BLK-ADM-11` | AWBMS and Lynx maintainers; repository owner | AWBMS decision on native clients and offline; consumer ADR | #4, #6, #8, #11 |
@@ -408,7 +408,7 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 | BLK-OPS-13 | Provenance level (SLSA) and SBOM tooling not chosen | §11 `NR-03`, `NR-04`; `REF-12` | AWBMS maintainers; repository owner | Per-risk decision | #11 |
 | BLK-OPS-14 | Incident roles, severity scale, runbooks and legal notification obligations not set | §8; evidence specification §4.5 | Repository owner; legal counsel | Named roles and legal review | #11 |
 | BLK-OPS-15 | Retention, erasure and backup interaction need legal review (`PD-11` proposed pending counsel) | §7 `BK-05`, `BK-08`; `BLK-ADM-16` | Privacy and legal reviewers | Retention classes and erasure-after-restore policy | #3, #5, #10, #11 |
-| BLK-OPS-16 | Independent review of this document not yet done; issue #2 analysis IDs must be re-aligned when #2 merges | Issue #11 DoD | AWSS maintainers; independent reviewer | Review record; ID alignment check | #11 |
+| BLK-OPS-16 | Independent review of this document not yet done; the ID re-alignment part is resolved (the issue #2 analysis merged in pull requests #24 and #32; the cited `BLK-ADM` IDs were re-checked on 2026-12-10) | Issue #11 DoD | AWSS maintainers; independent reviewer | Review record | #11 |
 
 ## 16. Acceptance criteria for issue #11
 
@@ -435,7 +435,7 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 | Definition of Done: no claim of tests or approval that did not happen | §17 | Satisfied |
 | Definition of Done: no private data | Synthetic and generic content only | Satisfied in the document; checker result recorded in the PR |
 | Definition of Done: applicable checks and human review | Checker 0 errors recorded in the PR; human review by process owner and security | PENDING (`BLK-OPS-01`, `BLK-OPS-16`) |
-| Dependency #2 | Cited by blocker ID; re-alignment pending | PENDING (`BLK-OPS-16`) |
+| Dependency #2 | Cited by blocker ID; IDs re-checked against the merged analysis on 2026-12-10 | VERIFIED (ID alignment; `BLK-OPS-16` keeps the review part) |
 
 ## 17. What this document does not claim
 
@@ -450,6 +450,7 @@ A three to five year view is required by the [Master Blueprint](../MASTER-BLUEPR
 - It does not claim ISO, SLSA or other standard conformance; it uses SLSA only as a candidate framework (`REF-12`), and the SLSA specification page was fetched on 2026-12-10 only to confirm that it exists.
 
 ## Changelog
+- v0.2.2 (2026-12-10): consistency sweep 2026-12-10: AWBMS main re-read at `31457d0` (18 commits after the pin; §2.3, `BLK-OPS-03`); cited `BLK-ADM` IDs re-checked against the merged issue #2 analysis and the ID re-alignment part of `BLK-OPS-16` marked resolved; no other change.
 - v0.2.1 (2026-12-10): record owner decisions DEC-008…DEC-011; stale tenant-model wording aligned (FD-03).
 - v0.2.0 (2026-12-10): independent review fixes F11-01…F11-19: staging wording aligned with ADR-0008 `OD-05`; verified-fact IDs renamed `VF-OPS-nn`; six long cells shortened; DEC-003 cited instead of "OD-02"; Gate 15 parity and CI rows and `E09-13`, `E09-14` added; owner question for `BLK-OPS-09`; gap table caveats; TCO table collapsed; minor wording and acceptance-criteria rows.
 - v0.1.0 (2026-12-10): initial candidate operational readiness plan for issue #11 (Document Changeset OPS-01): BIA candidates, recovery and capacity hypotheses reconciled with AWBMS PRD §6–§8, deployment profiles, online-first and offline rules, backup and restore drill plan, provider outage handling, observability requirements, release and exit plan, Gate 9 and Gate 15 evidence split, TCO structure, `NOT_RUN` verification list, `VG-05/09/12` recheck, blocker register `BLK-OPS-01…16`.

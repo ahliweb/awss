@@ -1,9 +1,9 @@
 # Engineering roadmap and agent execution contract
-Version: v0.3.1 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1 | Lifecycle step: 1
+Version: v0.3.2 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1 | Lifecycle step: 1
 Document Changeset: FND-04
 Evidence baseline: AWSS main e1d05d4; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (observed 2026-12-09); AWSES guide at CAC 622d3158a1cf179149f883d96d9b3c14032dbdc7.
 
-IDs are namespaced: capability IDs `A01`…`U03`, references `REF-nn`, conflicts `CON-nn`. Owner decisions `DEC-001`…`DEC-007` are in [the decision register](DECISIONS.md).
+IDs are namespaced: capability IDs `A01`…`U03`, references `REF-nn`, conflicts `CON-nn`. Owner decisions `DEC-001`…`DEC-012` are in [the decision register](DECISIONS.md).
 
 ## Workflow
 Track A foundation/ADR and Track B small vertical slices. Follow AWBMS ADR-0004 and AWSES 18-step flow, plus applicable frontend owner rules. Rust-first AWBMS is target backend; [architecture decision](ADR-0001-RUST-BACKEND.md). 1 Blueprint, 2 discovery/PRD/SOP/BPMN, 3 threat/privacy, 4 validated UX or consumer, 5 ERD/dictionary, 6 access, 7 algorithms/invariant/SOP/BPMN, 8 contract/mock, 9 cross-spec DoR, 10 atomic issue, 11 frontend/mock → backend → E2E per slice, 12 review/full CI, 13–14 applicable rehearsal/UAT, 15 release readiness, 16 deploy, 17 validate, 18 monitoring/learning/exit. Draft exploration before UX freeze is allowed; not approved design. AWCMS ADR-0083 is reference only; determine AWBMS and frontend release profiles from their own current ADRs. Do not invent staging, UAT or deployment. Product rollout requires appropriate environment/profile, actual user acceptance and authority. Gate 9 (Definition of Ready, AWBMS ADR-0004): test plans and design evidence; Gate 15: executed rollback/restore and release evidence. Gate 9 is not verification gate VG-09 (performance evidence) of the AWBMS gate register. No product code or implementation issue before applicable Gate 9; no release before Gate 15.
@@ -54,6 +54,7 @@ Process owner confirms one active loan per copy and membership eligibility, PRD 
 Measure five DORA metrics and accepted slice cost, defect escape, user outcome, accessibility, recovery; unknown is not zero. Use baseline before targets and review cost/risk per wave; 3–5 year TCO, operator education and vendor exit. Review references when versions change. No certification claims. No license selected by this work; owner must decide release license before external code/content reuse. Public documentation only; deployment and runtime not present.
 
 ## Changelog
+- v0.3.2 (2026-12-10): consistency sweep 2026-12-10: decision register range corrected to DEC-001…DEC-012.
 - v0.3.1 (2026-12-10): decision register range updated to DEC-001…DEC-007 and the #2 backlog row states the placement decision (changeset `FND-04`).
 - v0.3.0 (2026-12-09): independent review fixes. Backlog row for AWQS issues #14 and #16–#21; Gate 9 distinguished from VG-09; blocker BLK-FND-01 referenced in the agent instructions; header and changeset added.
 - v0.2.0 (2026-12-08): initial roadmap: AWSES 18-step workflow, issue dependency graph, agent instructions, pilot Gate 9 checklist and maintenance.

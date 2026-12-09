@@ -1,7 +1,7 @@
 # AWSS Readiness Map: Library, Health, Boarding, Mosque, Religious Services, Bereavement and AI (groups I, J, M, N, O, P, U)
-Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #10 | Lifecycle step(s): 1–3 (mapping only)
+Version: v0.2.2 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #10 | Lifecycle step(s): 1–3 (mapping only)
 Document Changeset: RDY-J
-Evidence baseline: AWSS main `e1d05d4` (read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-10); the issue #2 analysis (document changeset ADM-01 and [ADR-0002](../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md); blocker IDs `BLK-ADM-01…20` as read on 2026-12-10, see the #2 pull request for the current state); the I02 drafts of issue #3 (changesets I02-01 and I02-02, as read on 2026-12-10); primary legal texts and standards pages fetched 2026-12-10 (section 2.2; independent review fixes F10-01…F10-15 applied). No interview, observation, survey or usability test has been performed.
+Evidence baseline: AWSS main `e1d05d4` (read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-10); the issue #2 analysis (document changeset ADM-01 and [ADR-0002](../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md); blocker IDs `BLK-ADM-01…20` as read on 2026-12-10, see the #2 pull request for the current state); the I02 documents on main (changesets I02-01…I02-06: PRD, threat and privacy analysis, UX prototype, data and access, contract and mock, Gate 9 review; as read on 2026-12-10); primary legal texts and standards pages fetched 2026-12-10 (section 2.2; independent review fixes F10-01…F10-15 applied). No interview, observation, survey or usability test has been performed.
 
 ## 1. Purpose, scope, non-goals and relationships
 
@@ -19,7 +19,7 @@ Evidence baseline: AWSS main `e1d05d4` (read 2026-12-10); AWBMS `63c018a8b89f8a4
 | [REFERENCE-VALIDATION.md](../REFERENCE-VALIDATION.md) | Upstream. References `REF-10`, `REF-14`, `REF-21`, `REF-22` are reused directly (this document adds no copy of them); conflicts `CON-12` and `CON-16` apply. |
 | [ADR-0001-RUST-BACKEND.md](../ADR-0001-RUST-BACKEND.md) | Upstream. AWBMS is the sole target system of record; AWCMS family supplies frontends only. |
 | Issue #2 analysis (ADM-01) | Upstream. Foundation mapping, frontend verdicts and `BLK-ADM-*` are cited, not re-derived. |
-| I02 drafts (I02-01, I02-02) | Sibling. I02 requirements `REQ-I02-001…048`, threats `THR-I02-*`, `DPIA-I02-*` and blockers `BLK-I02-01…` are referenced, not restated. |
+| I02 documents (I02-01…I02-06: PRD, threat, UX, data, contract, Gate 9 review) | Sibling. I02 requirements `REQ-I02-001…069`, threats `THR-I02-*`, `DPIA-I02-*` and blockers `BLK-I02-01…` are referenced, not restated. |
 | Issues #8, #9, #11 | Sibling readiness maps for other groups; shared cross-cutting concerns are cited by name where they overlap. |
 | Per-slice discovery issues (section 6.2) | Downstream, not yet filed. The orchestrator decides whether to file them. |
 
@@ -95,7 +95,7 @@ Each group has two tables. The first gives ownership, sensitivity, mandate and d
 
 ### 5.1 Group I: library
 
-Disposition for I02 is "pilot, handled by #3 to #7": it is mapped here and no requirement is restated. Its drafts define `REQ-I02-001` (one active loan per copy) to `REQ-I02-048`.
+Disposition for I02 is "pilot, handled by #3 to #7": it is mapped here and no requirement is restated. Its documents define `REQ-I02-001` (one active loan per copy) to `REQ-I02-069`.
 
 | ID | Capability | Process owner | Sensitivity | Mandate or authority | Disposition | Earliest step | Blockers |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -430,6 +430,7 @@ I02 blockers `BLK-I02-01…` keep their own owners and are not duplicated here.
 
 ## Changelog
 
+- v0.2.2 (2026-12-10): consistency sweep 2026-12-10: I02 references updated to the documents on main (`REQ-I02-001…069`, documents I02-01…I02-06); no change of mapping.
 - v0.2.1 (2026-12-10): DEC-008 scope note for pondok and mosque tenant model (FD-10).
 - v0.2.0 (2026-12-10): independent review fixes F10-01…F10-15 (AWBMS issue #70 misattribution removed; Permenkes 24/2022 Art. 3 and UU 23/2011 / MK 86/PUU-X/2012 statements corrected; local references renamed to `SRC-RDY-J-01…10`; AI controls extended; blocker references corrected).
 - v0.1.0 (2026-12-10): initial readiness map for groups I, J, M, N, O, P and U (31 capabilities); local references (since renamed); slices `SLC-RDY-J-01…12`; discovery drafts `DIS-RDY-J-01…12`; candidate invariants `INV-RDY-J-01…14`; blockers `BLK-RDY-J-01…18`.

@@ -1,10 +1,10 @@
 # ADR-0001 — AWSS Rust-first backend and AWCMS frontend
 
-Version: v0.3.1 | 2026-12-10 | Status: Accepted (owner direction, 2026-12-08, recorded in issue #1 "Architecture rebaseline"); integration design Proposed; placement direction decided in issue #2 (DEC-006, ADR-0002), AWBMS admission PENDING | Issue #1 | Lifecycle step: 1
+Version: v0.3.2 | 2026-12-10 | Status: Accepted (owner direction, 2026-12-08, recorded in issue #1 "Architecture rebaseline"); integration design Proposed; placement direction decided in issue #2 (DEC-006, ADR-0002), AWBMS admission PENDING | Issue #1 | Lifecycle step: 1
 Document Changeset: FND-04
 Evidence baseline: AWSS main e1d05d4; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (observed 2026-12-09; earlier observation bf610fa); AWCMS 0fdd00a; AWCMS-Astro a197165; AWCMS-Lynx c2932ec; AWCMS-One cf1bfad.
 
-IDs are namespaced: capability IDs `A01`…`U03`, references `REF-nn`, conflicts `CON-nn`. The owner decisions DEC-001…DEC-007 are in [the decision register](DECISIONS.md); the school-domain placement decision is [ADR-0002](ADR-0002-SCHOOL-DOMAIN-ADMISSION.md).
+IDs are namespaced: capability IDs `A01`…`U03`, references `REF-nn`, conflicts `CON-nn`. The owner decisions DEC-001…DEC-012 are in [the decision register](DECISIONS.md); the school-domain placement decision is [ADR-0002](ADR-0002-SCHOOL-DOMAIN-ADMISSION.md).
 
 No upstream ADR is amended by this record.
 
@@ -48,6 +48,7 @@ AWCMS backend now (rejected as AWSS target by owner); mixed Rust/Bun dual author
 [AWBMS pinned blueprint](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/architecture/AWBMS-MASTER-BLUEPRINT.md), [ADR-0004](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/adr/0004-adopt-product-development-flow-v2.md), [ADR-0009](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/adr/0009-accept-stage-2-prd-owner-decisions-pd-01-22.md), [ADR-0012](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/adr/0012-keep-vg-01-pin-and-refresh-to-release-tag-before-vg-05.md), [ADR-0013](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/adr/0013-pd-03-v1-slices-are-contract-only.md), [ADR-0016](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/adr/0016-step-7-algorithm-decisions.md), [ADR-0018](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/adr/0018-step-8-contract-decisions.md), [gate register](https://github.com/ahliweb/awbms/blob/63c018a8b89f8a4cc883194cdf7d15bf2c1e2953/docs/architecture/gates.json), [AWCMS-Astro](https://github.com/ahliweb/awcms-astro/tree/a197165dc0b8bfe65092d5da2e48c67559859b1c), [AWCMS-Lynx](https://github.com/ahliweb/awcms-lynx/tree/c2932ecd1675ff5587e6f38ab251cf3e0d07a228), [AWCMS-One](https://github.com/ahliweb/awcms-one/tree/cf1bfad6e36bae406931b09ad9dd03720819c710).
 
 ## Changelog
+- v0.3.2 (2026-12-10): consistency sweep 2026-12-10: decision register range DEC-001…DEC-012.
 - v0.3.1 (2026-12-10), independent review fixes F2-01…F2-11: admin-surface and Lynx session statements now point to BLK-ADM-13 and BLK-ADM-08.
 - v0.3.1 (2026-12-10): factual reconciliation after the #2 analysis (changeset `FND-04`). Gate count stated for both the `gates.json` register and the AWBMS documentation (16 gates, 5 pass, 11 open); `PD-22` paraphrase completed with its revisit trigger and its source of the "internal" rule; "reuse" aligned with the admission document; Astro BFF stated as not built; DEC-006 and DEC-007 referenced.
 - v0.3.0 (2026-12-09): independent review fixes. Status and Context section; AWBMS baseline moved to 63c018a; admin-surface admission (ADR-0013) and session handoff (ADR-0016) stated; frozen-path baseline (ADR-0012); Gate 9 versus VG-09 clarified; AWCMS-One ADR-0024 corrected; v1 scope blocker referenced; SHA permalinks; header and changeset added.
