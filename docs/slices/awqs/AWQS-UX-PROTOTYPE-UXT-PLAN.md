@@ -1,6 +1,6 @@
 # AWQS UX Prototype (Non-Production) and Usability-Test Plan
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, independent-review findings applied, re-review pending | Issue #16 | Lifecycle step(s): 4
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, independent-review findings applied, re-review pending | Issue #16 | Lifecycle step(s): 4
 Document Changeset: QB-02a
 Evidence baseline: AWSS `main` at `e1d05d4` (foundation v0.3.0 merged in PR #13; AWQS v0.2.0 merged in PR #15; AWQS v0.2.1 corrections travel in the same pull request); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` read from the object database on 2026-12-09; W3C WCAG 2.2 Recommendation of 12 December 2024 fetched on 2026-12-09 and re-checked by independent review on 2026-12-10.
 
@@ -422,7 +422,7 @@ Accessibility notes:
 - `UI-QB-007.A1` Automatic updates can be paused, and changes are announced politely and in summary, not per cell (SC 2.2.2, 4.1.3).
 - `UI-QB-007.A2` Status is text; row actions have names that include the participant (SC 1.4.1, 2.5.3, 2.4.6).
 - `UI-QB-007.A3` The table has header cells and works at 320 CSS pixels, for example by stacking cells (SC 1.3.1, 1.4.10).
-- `UI-QB-007.A4` Privacy design: no camera, screen or biometric capture by default (PRD `REQ-QB-DSC-024`); any later capture needs a privacy assessment and a separate decision.
+- `UI-QB-007.A4` Privacy design: no camera, screen or biometric capture by default (PRD `REQ-QB-DSC-051`); any later capture needs a privacy assessment and a separate decision.
 
 ### UI-QB-008 Hasil dan banding (Result and appeal, participant and guardian)
 
@@ -738,5 +738,6 @@ It does not claim that any screen has been tested with or approved by a user, th
 
 ## Changelog
 
+- v0.2.1 (2026-12-10): errata from the review of issue #19 (finding F19-21): `UI-QB-007.A4` cited `REQ-QB-DSC-024` (proctor status) for the no-capture rule; the requirement is `REQ-QB-DSC-051`. No other change.
 - v0.2.0 (2026-12-10): applied independent-review findings F16-01…F16-19: baseline moved to `main` `e1d05d4`; local source prefix renamed to `SRC-QB`; host blocker text aligned with ADR-0013; `UI-QB-005.D3` allows pending versions on a draft form; byte-offset rule for diagnostics; `UI-QB-nnn` and `UXT-QB-nnn` mappings extended for `REQ-QB-DSC-041`…`053`; WCAG table compressed and unused criterion 1.3.5 removed; objectives and results register condensed; reverse trace made the single screen and task trace; acceptance table moved to the PRD; deferred screen gaps recorded.
 - v0.1.0 (2026-12-09): initial candidate UX prototype and usability-test plan for B06/C03 (Changeset QB-02a), written from desk research with every usability result `NOT_RUN`; introduced `UI-QB-001`…`010` (with data needs `UI-QB-nnn.Dn` and accessibility notes `UI-QB-nnn.An`), `UXT-QB-001`…`018`, the participant code form `UXP-A01`, and `BLK-QB-014`…`019`.

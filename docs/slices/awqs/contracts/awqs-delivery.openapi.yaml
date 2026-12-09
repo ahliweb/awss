@@ -1,0 +1,1816 @@
+# AWQS CBT delivery contract (OpenAPI 3.1) - CANDIDATE, pre-UXT, NOT FROZEN, issue #19, Document Changeset QB-05, v0.2.0 after independent review.
+# Companion: docs/slices/awqs/AWQS-CBT-DELIVERY-CONTRACTS.md. Decides nothing; awaits independent review and owner approval.
+# Style follows the AWBMS step 8 conventions read at AWBMS 63c018a (envelope, ApiError, extensions, idempotency),
+# but this is NOT an AWBMS contract and refers to no AWBMS file: the shapes it needs are copied locally below.
+# Example data is synthetic: fictional identifiers, example.test hosts, no real learner, school or exam content.
+openapi: 3.1.0
+info:
+  title: AWQS CBT delivery API (candidate)
+  version: 0.2.0-candidate
+  summary: Candidate delivery contract for the practice-first slice of AWQS (B06/C03). Not registered, not frozen, not an AWBMS contract.
+  description: |-
+    CANDIDATE, pre-UXT, NOT FROZEN (issue #19, Changeset QB-05). This file is not registered anywhere, is not an AWBMS
+    contract, creates no API surface, and authorises no implementation. School domain modules are candidate internal
+    AWBMS modules admitted only after the AWBMS v1 Gate 9 (owner decision DEC-006); admission is PENDING.
+
+    Scope (owner decision DEC-009): the first slice is the question bank and formative practice. The operations tagged
+    practice_delivery (status complete) describe start or resume of an attempt, the participant-safe item projection,
+    autosave of a response with a sequence number, flags, one-receipt final submit, the receipt, the list of the participant's own
+    attempts of a form version, and feedback per policy.
+    The operations tagged summative_outline (status outline) are skeletons only and are DEFERRED until a workload profile
+    and the AWBMS Gate 9 exist. Authoring, import, review, exam-form assembly and publication are not in this file.
+
+    Every success response is the envelope {success, data, meta}; every error is the ApiError envelope, a local copy of
+    the shape that the AWBMS step 8 conventions use. A client treats an unknown error code as its HTTP status class.
+    The participant item projection is an allowlist (additionalProperties false); key-bearing fields never appear in it.
+    The two feedback schemas are the only schemas that carry correctness, and only when the form feedback policy allows.
+
+    All examples are synthetic. No mock was generated from this file and no generator was run on it: mock generation is
+    a step 8 obligation that is NOT_RUN (see the companion document).
+  license:
+    name: No licence asserted
+  x-awqs-document:
+    changeset: QB-05
+    issue: https://github.com/ahliweb/awss/issues/19
+    companion: docs/slices/awqs/AWQS-CBT-DELIVERY-CONTRACTS.md
+    status: CANDIDATE
+    frozen: false
+    registered: false
+servers:
+- url: https://api.example.test
+  description: Placeholder. No host exists; deployment data is not part of this candidate.
+tags:
+- name: practice_delivery
+  description: Practice and formative attempt delivery (slice P, status complete)
+- name: summative_outline
+  description: Summative and proctored delivery. Outline only; DEFERRED-by-DEC-009
+x-awqs-actor-classes:
+  H: Human principal with a session obtained by the consumer's server-side broker. Every delivery operation is class H. The participant browser or native client never holds the session token (BLK-QB-CBT-03).
+x-awqs-admission-classes:
+  EC-A: authenticated request; bounded in-process quota when counter state fails. Reserved capacity for answer and finalize is a request to the platform owners, not a decision (BLK-QB-CBT-09).
+x-awqs-limits:
+  body-classes-bytes:
+    B-NONE: 0
+    B-STD: 131072
+  body-class-notes: B-NONE is a request without a body. B-STD is the proposal of the AWBMS step 8 conventions for authenticated JSON; reused here as a candidate. A per-answer text limit is set by owner, not yet set.
+  deadline-classes-seconds:
+    read: 10
+    write: 15
+  retry-after: Whole seconds, at least 1, on every 429 and 503; Cache-Control no-store.
+x-awqs-audit-policy: Denials of cross-tenant or cross-participant access are audited under the asserted tenant. Participant self-reads of own attempt data and flags are not audited (operation none). State changes (start, finalize, extend, void, late acceptance, accommodation) are audited. Whether every autosave is audited is open question OQ-QB-CBT-08.
+x-awqs-idempotency:
+  header: Idempotency-Key
+  syntax: 1 to 128 characters of [A-Za-z0-9_:.-]
+  required-on:
+  - startAttempt
+  - submitAttempt
+  - extendAttemptTime
+  - recordProctorIncident
+  - acceptLateResponses
+  natural-keys:
+    saveResponse: (attempt item, clientSeq) with the digest of the answer
+    setItemFlag: last write wins; flags are never scored
+    setAccommodation: last write wins per (form version, participant); each change is audited
+  note: The header window and memory of the platform convention (24 hours, only 2xx stored) are weaker than the domain uniqueness rules, which therefore decide correctness (ALG-QB-CBT-003, ALG-QB-CBT-004). A replayed response (Idempotent-Replayed true) is a stored snapshot of the first response, so a client calls getAttempt before it reconciles after a replay of startAttempt.
+x-awqs-consumer-obligations:
+- id: COB-QB-CBT-01
+  text: Keep the session token on the consumer server; the participant device holds only the consumer cookie.
+  aligns-with: AWBMS CO-05
+- id: COB-QB-CBT-02
+  text: Generate a fresh Idempotency-Key per user intent and reuse it only for retries of that same intent.
+  aligns-with: AWBMS CO-10
+- id: COB-QB-CBT-03
+  text: Honour Retry-After; retry with full jitter and a bounded queue; never retry in a tight loop.
+  aligns-with: AWBMS CO-11
+- id: COB-QB-CBT-04
+  text: Treat every response as private; do not store item content, answers or feedback in a shared or persistent cache.
+  aligns-with: AWBMS CO-12
+- id: COB-QB-CBT-05
+  text: Show a save state that is true to the last acknowledgement (saved, saving, not saved) and keep an unsent answer on screen.
+  aligns-with: REQ-QB-DSC-020
+- id: COB-QB-CBT-06
+  text: Flush unsent answers and send the acknowledgement manifest before the final submit; never show submitted before a receipt. On AWQS_ACK_MISSING stop, keep state, resend the retained acknowledged answers (COB-QB-CBT-09) and submit again.
+  aligns-with: ALG-QB-CBT-004
+- id: COB-QB-CBT-07
+  text: Use serverTime and remainingSeconds of the latest startAttempt, getAttempt or saveResponse response for the clock; the device clock only ticks between responses.
+  aligns-with: ALG-QB-CBT-002
+- id: COB-QB-CBT-08
+  text: Never log or report item text, answers or feedback to analytics, crash reports or console output.
+  aligns-with: THR-QB-CBT-013
+- id: COB-QB-CBT-09
+  text: Keep the last acknowledged answer of every item in memory until a receipt is held; drop an acknowledged entry from the retry queue but not from this copy.
+  aligns-with: ALG-QB-CBT-005
+- id: COB-QB-CBT-10
+  text: After any response carrying Idempotent-Replayed true, call getAttempt before reconciling; a replayed startAttempt is a stored snapshot.
+  aligns-with: ALG-QB-CBT-005
+x-awqs-error-taxonomy:
+- {code: VALIDATION_FAILED, http: 400, category: validation, source: base, retry-after: false}
+- {code: IDEMPOTENCY_KEY_REQUIRED, http: 400, category: validation, source: base, retry-after: false}
+- {code: UNSUPPORTED_MEDIA_TYPE, http: 415, category: validation, source: base, retry-after: false}
+- {code: PAYLOAD_TOO_LARGE, http: 413, category: validation, source: base, retry-after: false}
+- {code: AUTHENTICATION_REQUIRED, http: 401, category: security, source: base, retry-after: false}
+- {code: FORBIDDEN, http: 403, category: security, source: base, retry-after: false}
+- {code: STEP_UP_REQUIRED, http: 403, category: security, source: base, retry-after: false}
+- {code: NOT_FOUND, http: 404, category: security, source: base, retry-after: false}
+- {code: RESOURCE_CONFLICT, http: 409, category: domain, source: base, retry-after: false}
+- {code: IDEMPOTENCY_IN_FLIGHT, http: 409, category: domain, source: base, retry-after: true}
+- {code: IDEMPOTENCY_KEY_REUSED, http: 422, category: domain, source: base, retry-after: false}
+- {code: UNPROCESSABLE, http: 422, category: domain, source: base, retry-after: false}
+- {code: RATE_LIMITED, http: 429, category: infrastructure, source: base, retry-after: true}
+- {code: OVERLOADED, http: 503, category: infrastructure, source: base, retry-after: true}
+- {code: SERVICE_UNAVAILABLE, http: 503, category: infrastructure, source: base, retry-after: true}
+- {code: INTERNAL_ERROR, http: 500, category: internal, source: base, retry-after: false}
+- {code: AWQS_ATTEMPT_NOT_OPEN, http: 422, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_ATTEMPT_LIMIT_REACHED, http: 422, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_ATTEMPT_FINALIZED, http: 409, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_ATTEMPT_NOT_FINAL, http: 409, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_DEADLINE_PASSED, http: 422, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_RESPONSE_SEQUENCE_STALE, http: 409, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_RESPONSE_SEQUENCE_REUSED, http: 422, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_ACK_MISSING, http: 409, category: domain, source: candidate, retry-after: false}
+- {code: AWQS_FEEDBACK_NOT_AVAILABLE, http: 422, category: domain, source: candidate, retry-after: false}
+paths:
+  /api/v1/awqs/exam-forms/{formVersionId}/attempts:
+    post:
+      operationId: startAttempt
+      summary: Start an attempt, or resume the attempt that is already in progress
+      description: |-
+        Start-or-resume (ALG-QB-CBT-001). If the authenticated participant already has an attempt in progress on this
+        published form version, that attempt is returned with resumed true (status 200); otherwise one attempt is
+        created (status 201). The server pins the deadline, the question order and the first presentation state.
+        A form of purpose summative or high_stakes is refused in this candidate slice. An attempt in progress that is past
+        its enforced deadline is finalized first (never by a read) and a new attempt follows only if the limit allows.
+        Two simultaneous starts end in one attempt: the loser of the uniqueness race re-reads and receives the winner's
+        attempt with resumed true. A participant who does not know an attempt identifier lists the own attempts with
+        listOwnAttempts instead of starting again. A replayed response is a stored snapshot (Idempotent-Replayed true).
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/FormVersionId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartAttemptRequest'
+            example:
+              noticeVersionRef: NOTICE-DEMO-2026-12
+      responses:
+        '200':
+          description: An attempt was already in progress and is returned (resumed true).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StartAttemptEnvelope'}
+              examples:
+                resumed:
+                  value:
+                    success: true
+                    data:
+                      resumed: true
+                      attempt:
+                        attemptId: a7a7a7a7-0000-4000-8000-000000000001
+                        formVersionId: f0f0f0f0-0000-4000-8000-000000000001
+                        purpose: practice
+                        state: in_progress
+                        attemptNo: 1
+                        startedAt: '2026-12-14T02:56:42Z'
+                        timer:
+                          mode: advisory
+                          serverTime: '2026-12-14T03:14:32Z'
+                          deadline: '2026-12-14T03:56:42Z'
+                          remainingSeconds: 2530
+                          warningThresholdsSeconds: [600, 300]
+                          adjusted: false
+                        feedbackPolicy: immediate
+                        itemCount: 3
+                        answeredCount: 2
+                        receiptId: null
+                        navigation:
+                        - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000001, position: 1, answered: true, flagged: false, ackedSeq: 2}
+                        - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000002, position: 2, answered: true, flagged: false, ackedSeq: 1}
+                        - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000003, position: 3, answered: false, flagged: false, ackedSeq: 0}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c1, requestId: req-demo-0001}
+        '201':
+          description: A new attempt was created.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StartAttemptEnvelope'}
+              examples:
+                created:
+                  value:
+                    success: true
+                    data:
+                      resumed: false
+                      attempt:
+                        attemptId: a7a7a7a7-0000-4000-8000-000000000001
+                        formVersionId: f0f0f0f0-0000-4000-8000-000000000001
+                        purpose: practice
+                        state: in_progress
+                        attemptNo: 1
+                        startedAt: '2026-12-14T02:56:42Z'
+                        timer:
+                          mode: advisory
+                          serverTime: '2026-12-14T02:56:42Z'
+                          deadline: '2026-12-14T03:56:42Z'
+                          remainingSeconds: 3600
+                          warningThresholdsSeconds: [600, 300]
+                          adjusted: false
+                        feedbackPolicy: immediate
+                        itemCount: 2
+                        answeredCount: 0
+                        receiptId: null
+                        navigation:
+                        - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000001, position: 1, answered: false, flagged: false, ackedSeq: 0}
+                        - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000002, position: 2, answered: false, flagged: false, ackedSeq: 0}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c2, requestId: req-demo-0002}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.take
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: true
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.attempt.started
+      x-awqs-error-codes: [VALIDATION_FAILED, PAYLOAD_TOO_LARGE, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_IN_FLIGHT, IDEMPOTENCY_KEY_REUSED, AWQS_ATTEMPT_NOT_OPEN, AWQS_ATTEMPT_LIMIT_REACHED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RATE_LIMITED, OVERLOADED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-018, REQ-QB-DSC-019, REQ-QB-DSC-002], alg: [ALG-QB-CBT-001, ALG-QB-CBT-002], thr: [THR-QB-CBT-003, THR-QB-CBT-006], tst: [TST-QB-CBT-001, TST-QB-CBT-013]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-01, COB-QB-CBT-02, COB-QB-CBT-03, COB-QB-CBT-07, COB-QB-CBT-10]
+      x-awqs-purposes-allowed: [practice, formative]
+      x-awqs-status: complete
+      x-awqs-slice: P
+    get:
+      operationId: listOwnAttempts
+      summary: List the participant's own attempts of one form version (find an attempt or its receipt without starting again)
+      description: |-
+        Read-only list of the authenticated participant's own attempts of one published form version, newest first, with
+        state, number and receipt identifier. It exists so that a participant on a new device after an interruption, for
+        example after a final submit whose response was lost, reaches the attempt and the receipt without calling
+        startAttempt and creating another attempt (ALG-QB-CBT-005). It holds no item text, answer, key or timer.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/FormVersionId'
+      responses:
+        '200':
+          description: The own attempts of this form version (possibly none).
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttemptListEnvelope'}
+              example:
+                success: true
+                data:
+                  attempts:
+                  - {attemptId: a7a7a7a7-0000-4000-8000-000000000001, attemptNo: 1, state: submitted, startedAt: '2026-12-14T02:56:42Z', receiptId: d3d3d3d3-0000-4000-8000-000000000001}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000f1, requestId: req-demo-0201}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.read-own
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-050, REQ-QB-DSC-020], alg: [ALG-QB-CBT-005], thr: [THR-QB-CBT-003, THR-QB-CBT-009], tst: [TST-QB-CBT-001, TST-QB-CBT-043]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-04]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}:
+    get:
+      operationId: getAttempt
+      summary: Read the state of the participant's own attempt (resume and status poll)
+      description: |-
+        Returns state, the timer snapshot, the navigation list with the acknowledged sequence of every item, and the
+        receipt identifier once final. Used to resume on any device and as the periodic status poll (ALG-QB-CBT-005).
+        It never returns item text, answers, keys or other participants' data. It is a read and never changes state: after
+        an enforced deadline it reports remainingSeconds 0 and the next write or the sweeper finalizes (ALG-QB-CBT-002).
+        An attempt that staff voided answers NOT_FOUND to the participant.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The attempt.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AttemptEnvelope'}
+              examples:
+                inProgress:
+                  value:
+                    success: true
+                    data:
+                      attemptId: a7a7a7a7-0000-4000-8000-000000000001
+                      formVersionId: f0f0f0f0-0000-4000-8000-000000000001
+                      purpose: practice
+                      state: in_progress
+                      attemptNo: 1
+                      startedAt: '2026-12-14T02:56:42Z'
+                      timer:
+                        mode: advisory
+                        serverTime: '2026-12-14T03:14:32Z'
+                        deadline: '2026-12-14T03:56:42Z'
+                        remainingSeconds: 2530
+                        warningThresholdsSeconds: [600, 300]
+                        adjusted: false
+                      feedbackPolicy: immediate
+                      itemCount: 3
+                      answeredCount: 2
+                      receiptId: null
+                      navigation:
+                      - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000001, position: 1, answered: true, flagged: false, ackedSeq: 2}
+                      - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000002, position: 2, answered: true, flagged: true, ackedSeq: 1}
+                      - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000003, position: 3, answered: false, flagged: false, ackedSeq: 0}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c3, requestId: req-demo-0003}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.read-own
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-019, REQ-QB-DSC-020, REQ-QB-DSC-021, REQ-QB-DSC-034], alg: [ALG-QB-CBT-002, ALG-QB-CBT-005], thr: [THR-QB-CBT-003, THR-QB-CBT-006], tst: [TST-QB-CBT-001, TST-QB-CBT-009, TST-QB-CBT-010]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-04, COB-QB-CBT-07, COB-QB-CBT-10]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/items/{attemptItemId}:
+    get:
+      operationId: getAttemptItem
+      summary: Read one participant-safe item projection with the persisted order and the current answer
+      description: |-
+        The response is built from the participant projection written at publication (allowlist, ALG-QB-008 of the data
+        design) and the participant's own attempt rows. Option order is the order persisted at first presentation and
+        is identical on every later read (ALG-QB-CBT-007). No key, explanation, rubric, source, status, curriculum
+        reference, difficulty, eligible purpose or count of correct options is present, by schema.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      - $ref: '#/components/parameters/AttemptItemId'
+      responses:
+        '200':
+          description: The participant-safe item.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ParticipantItemEnvelope'}
+              examples:
+                singleChoice:
+                  value:
+                    success: true
+                    data:
+                      attemptItemId: b1b1b1b1-0000-4000-8000-000000000003
+                      position: 3
+                      viewId: c2c2c2c2-0000-4000-8000-000000000003
+                      type: single_choice
+                      responseShape: single
+                      stem: {format: plain, text: 'Berapakah hasil 12 dikalikan 5?'}
+                      options:
+                      - {id: opt-7f3a, text: '50'}
+                      - {id: opt-91bd, text: '55'}
+                      - {id: opt-2c5e, text: '60'}
+                      - {id: opt-e408, text: '65'}
+                      media: []
+                      flagged: false
+                      currentAnswer: {ackedSeq: 1, answer: {kind: choice, optionIds: [opt-2c5e]}}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c4, requestId: req-demo-0004}
+                withMedia:
+                  value:
+                    success: true
+                    data:
+                      attemptItemId: b1b1b1b1-0000-4000-8000-000000000004
+                      position: 4
+                      viewId: c2c2c2c2-0000-4000-8000-000000000004
+                      type: true_false
+                      responseShape: boolean
+                      stem: {format: plain, text: 'Gambar menunjukkan segitiga sama sisi.'}
+                      trueLabel: Benar
+                      falseLabel: Salah
+                      options: []
+                      media:
+                      - mediaId: e4e4e4e4-0000-4000-8000-000000000001
+                        kind: image
+                        altText: Segitiga dengan tiga sisi yang sama panjang.
+                        href: https://media.example.test/m/e4e4e4e4-0000-4000-8000-000000000001?ref=synthetic
+                        expiresAt: '2026-12-14T03:30:00Z'
+                      flagged: true
+                      currentAnswer: null
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c5, requestId: req-demo-0005}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.take
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_FINALIZED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-018, REQ-QB-DSC-023, REQ-QB-DSC-036, REQ-QB-DSC-053], alg: [ALG-QB-CBT-007], thr: [THR-QB-CBT-001, THR-QB-CBT-002, THR-QB-CBT-016], tst: [TST-QB-CBT-002, TST-QB-CBT-003, TST-QB-CBT-004, TST-QB-CBT-005]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-04, COB-QB-CBT-08]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/items/{attemptItemId}/response:
+    put:
+      operationId: saveResponse
+      summary: Autosave the answer to one item with a client sequence number
+      description: |-
+        Durable autosave (ALG-QB-CBT-003). clientSeq is strictly increasing per attempt item; gaps are allowed because a
+        client may coalesce. The highest stored sequence is the current answer. The acknowledgement is returned only
+        after the write is committed, and every acknowledgement carries a fresh timer snapshot. A repeat of the same
+        sequence with the same answer returns the same acknowledgement; a lower sequence or the same sequence with a
+        different answer is refused deterministically and stores nothing.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      - $ref: '#/components/parameters/AttemptItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ResponseSubmission'}
+            examples:
+              choice:
+                value: {clientSeq: 2, answer: {kind: choice, optionIds: [opt-2c5e]}}
+              cleared:
+                value: {clientSeq: 3, answer: {kind: choice, optionIds: []}}
+              boolean:
+                value: {clientSeq: 1, answer: {kind: boolean, value: true}}
+              text:
+                value: {clientSeq: 1, answer: {kind: text, text: Enam puluh}}
+      responses:
+        '200':
+          description: The answer is durable. replayed is true when the same sequence and answer were already stored.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AckEnvelope'}
+              examples:
+                acked:
+                  value:
+                    success: true
+                    data:
+                      attemptItemId: b1b1b1b1-0000-4000-8000-000000000003
+                      ackedSeq: 2
+                      savedAt: '2026-12-14T03:14:32Z'
+                      replayed: false
+                      answeredCount: 3
+                      timer:
+                        mode: advisory
+                        serverTime: '2026-12-14T03:14:32Z'
+                        deadline: '2026-12-14T03:56:42Z'
+                        remainingSeconds: 2530
+                        warningThresholdsSeconds: [600, 300]
+                        adjusted: false
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c6, requestId: req-demo-0006}
+                replayed:
+                  value:
+                    success: true
+                    data:
+                      attemptItemId: b1b1b1b1-0000-4000-8000-000000000003
+                      ackedSeq: 2
+                      savedAt: '2026-12-14T03:14:32Z'
+                      replayed: true
+                      answeredCount: 3
+                      timer:
+                        mode: advisory
+                        serverTime: '2026-12-14T03:14:41Z'
+                        deadline: '2026-12-14T03:56:42Z'
+                        remainingSeconds: 2521
+                        warningThresholdsSeconds: [600, 300]
+                        adjusted: false
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c7, requestId: req-demo-0007}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.take
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.attempt.response-saved
+      x-awqs-audit-granularity: open question OQ-QB-CBT-08 (the append-only response row may be the evidence instead of an audit row per autosave)
+      x-awqs-error-codes: [VALIDATION_FAILED, PAYLOAD_TOO_LARGE, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_FINALIZED, AWQS_DEADLINE_PASSED, AWQS_RESPONSE_SEQUENCE_STALE, AWQS_RESPONSE_SEQUENCE_REUSED, RATE_LIMITED, OVERLOADED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-020, REQ-QB-DSC-019], alg: [ALG-QB-CBT-003, ALG-QB-CBT-006], thr: [THR-QB-CBT-004, THR-QB-CBT-005, THR-QB-CBT-009], tst: [TST-QB-CBT-006, TST-QB-CBT-007, TST-QB-CBT-008, TST-QB-CBT-011]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-03, COB-QB-CBT-05, COB-QB-CBT-07, COB-QB-CBT-08]
+      x-awqs-purposes-allowed: [practice, formative]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/items/{attemptItemId}/flag:
+    put:
+      operationId: setItemFlag
+      summary: Flag or unflag one item for review
+      description: Flags are navigation aids; they are never scored and never affect the answer. Last write wins.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      - $ref: '#/components/parameters/AttemptItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FlagRequest'}
+            example: {flagged: true}
+      responses:
+        '200':
+          description: The flag state.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FlagEnvelope'}
+              example:
+                success: true
+                data: {attemptItemId: b1b1b1b1-0000-4000-8000-000000000005, flagged: true}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c8, requestId: req-demo-0008}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.take
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [VALIDATION_FAILED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_FINALIZED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-021], alg: [ALG-QB-CBT-003], thr: [THR-QB-CBT-003], tst: [TST-QB-CBT-014]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-03]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/submit:
+    post:
+      operationId: submitAttempt
+      summary: Submit the final answers; exactly one receipt per attempt
+      description: |-
+        Final submission (ALG-QB-CBT-004). The request names the highest acknowledged sequence the client holds for each
+        item (the acknowledgement manifest). The server finalizes under a lock on the attempt: the first successful
+        request creates the receipt; every concurrent or later request with another Idempotency-Key returns that same
+        receipt with alreadyFinal true, and the same key replays the stored first response. A manifest entry above what the server stored is a suspected
+        loss (AWQS_ACK_MISSING) and finalizes nothing; the client resends its retained acknowledged answers and submits
+        again. If the server already finalized the attempt at its deadline, the receipt of that finalization is returned with finalizationKind server_timeout. The manifest is a
+        client claim: it is compared with the stored rows, never trusted, and an over-claim alarm is raised at most once per
+        attempt. The same key with a changed body is IDEMPOTENCY_KEY_REUSED; the client then reads getAttemptReceipt.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SubmitRequest'}
+            example:
+              confirm: true
+              ackManifest:
+              - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000001, ackedSeq: 2}
+              - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000002, ackedSeq: 1}
+              - {attemptItemId: b1b1b1b1-0000-4000-8000-000000000003, ackedSeq: 0}
+      responses:
+        '200':
+          description: The attempt is final; the receipt is the only one of this attempt.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReceiptEnvelope'}
+              examples:
+                first:
+                  value:
+                    success: true
+                    data:
+                      receiptId: d3d3d3d3-0000-4000-8000-000000000001
+                      displayCode: RCPT-DEMO-0001
+                      attemptId: a7a7a7a7-0000-4000-8000-000000000001
+                      finalizationKind: participant
+                      finalizedAt: '2026-12-14T03:40:10Z'
+                      answeredCount: 2
+                      itemCount: 3
+                      answersDigest: {algorithm: sha-256, value: 0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9}
+                      alreadyFinal: false
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000c9, requestId: req-demo-0009}
+                alreadyFinal:
+                  value:
+                    success: true
+                    data:
+                      receiptId: d3d3d3d3-0000-4000-8000-000000000001
+                      displayCode: RCPT-DEMO-0001
+                      attemptId: a7a7a7a7-0000-4000-8000-000000000001
+                      finalizationKind: participant
+                      finalizedAt: '2026-12-14T03:40:10Z'
+                      answeredCount: 2
+                      itemCount: 3
+                      answersDigest: {algorithm: sha-256, value: 0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9}
+                      alreadyFinal: true
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000ca, requestId: req-demo-0010}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.take
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: true
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.attempt.submitted
+      x-awqs-error-codes: [VALIDATION_FAILED, PAYLOAD_TOO_LARGE, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_IN_FLIGHT, IDEMPOTENCY_KEY_REUSED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ACK_MISSING, RATE_LIMITED, OVERLOADED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-022, REQ-QB-DSC-050, REQ-QB-CBT-004], alg: [ALG-QB-CBT-004, ALG-QB-CBT-006, ALG-QB-CBT-010], thr: [THR-QB-CBT-004, THR-QB-CBT-005], tst: [TST-QB-CBT-015, TST-QB-CBT-016, TST-QB-CBT-017, TST-QB-CBT-018]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-02, COB-QB-CBT-03, COB-QB-CBT-06]
+      x-awqs-purposes-allowed: [practice, formative]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/receipt:
+    get:
+      operationId: getAttemptReceipt
+      summary: Read the receipt of a final attempt
+      description: The receipt carries no score and no answer content, only counts and a digest of the acknowledged answers (ALG-QB-CBT-004).
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The receipt.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ReceiptEnvelope'}
+              example:
+                success: true
+                data:
+                  receiptId: d3d3d3d3-0000-4000-8000-000000000001
+                  displayCode: RCPT-DEMO-0001
+                  attemptId: a7a7a7a7-0000-4000-8000-000000000001
+                  finalizationKind: server_timeout
+                  finalizedAt: '2026-12-14T03:56:42Z'
+                  answeredCount: 2
+                  itemCount: 3
+                  answersDigest: {algorithm: sha-256, value: 0a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f9}
+                  alreadyFinal: true
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000cb, requestId: req-demo-0011}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.read-own
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_NOT_FINAL, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-050], alg: [ALG-QB-CBT-004], thr: [THR-QB-CBT-012], tst: [TST-QB-CBT-017, TST-QB-CBT-019]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-04]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/items/{attemptItemId}/feedback:
+    get:
+      operationId: getItemFeedback
+      summary: Read feedback for one answered item, only when the form feedback policy allows it
+      description: |-
+        Feedback is produced by a path separate from item reading (ALG-QB-CBT-008, open question OQ-QB-DM-02 of the data
+        design). status pending means the server has not finished scoring that response; the client polls after
+        retryAfterSeconds. The participant has no read access to any key table; this response is the only place where
+        correctness or an explanation may reach a participant, and only for an item with an acknowledged response and
+        only under feedbackPolicy immediate (practice and formative) or after final submission under after_submit.
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      - $ref: '#/components/parameters/AttemptItemId'
+      responses:
+        '200':
+          description: Feedback status and, when available, the feedback.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ItemFeedbackEnvelope'}
+              examples:
+                available:
+                  value:
+                    success: true
+                    data:
+                      attemptItemId: b1b1b1b1-0000-4000-8000-000000000003
+                      status: available
+                      basedOnSeq: 2
+                      correct: true
+                      pointsAwarded: 1
+                      maxPoints: 1
+                      explanation: {format: plain, text: '12 dikalikan 5 sama dengan 60.'}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000cc, requestId: req-demo-0012}
+                pending:
+                  value:
+                    success: true
+                    data: {attemptItemId: b1b1b1b1-0000-4000-8000-000000000003, status: pending, basedOnSeq: 2, retryAfterSeconds: 2}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000cd, requestId: req-demo-0013}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:feedback.view
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_FEEDBACK_NOT_AVAILABLE, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-023], alg: [ALG-QB-CBT-008], thr: [THR-QB-CBT-001, THR-QB-CBT-019], tst: [TST-QB-CBT-020, TST-QB-CBT-021]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-04, COB-QB-CBT-08]
+      x-awqs-purposes-allowed: [practice, formative]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/attempts/{attemptId}/score-summary:
+    get:
+      operationId: getAttemptScoreSummary
+      summary: Read the score summary of a practice or formative attempt, per feedback policy
+      description: |-
+        Totals only, for a final attempt of purpose practice or formative whose feedback policy allows them. A practice
+        or formative summary is never an input to the B03 grade interface (REQ-QB-DSC-002). Summative results are not
+        served here; they follow release (outline operation getReleasedResult).
+      tags: [practice_delivery]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200':
+          description: The summary or its pending status.
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+            Cache-Control: {$ref: '#/components/headers/NoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ScoreSummaryEnvelope'}
+              examples:
+                available:
+                  value:
+                    success: true
+                    data: {attemptId: a7a7a7a7-0000-4000-8000-000000000001, status: available, revisionNo: 1, totalPoints: 2, maxTotalPoints: 3}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000ce, requestId: req-demo-0014}
+                pending:
+                  value:
+                    success: true
+                    data: {attemptId: a7a7a7a7-0000-4000-8000-000000000001, status: pending, retryAfterSeconds: 2}
+                    meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000cf, requestId: req-demo-0015}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:result.read
+      x-awqs-ownership: self
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: none
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_NOT_FINAL, AWQS_FEEDBACK_NOT_AVAILABLE, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-002, REQ-QB-DSC-027, REQ-QB-DSC-028], alg: [ALG-QB-CBT-008], thr: [THR-QB-CBT-001], tst: [TST-QB-CBT-021, TST-QB-CBT-022]}
+      x-awqs-consumer-obligations: [COB-QB-CBT-04]
+      x-awqs-purposes-allowed: [practice, formative]
+      x-awqs-status: complete
+      x-awqs-slice: P
+  /api/v1/awqs/exam-forms/{formVersionId}/roster:
+    get:
+      operationId: listProctorRoster
+      summary: Proctor roster with status and counts only (outline)
+      description: OUTLINE, DEFERRED-by-DEC-009. Counts and last-saved time per participant; never answer content or keys. The update mechanism of the proctor view (poll interval or push, UI-QB-007.D5) is open question OQ-QB-CBT-11.
+      tags: [summative_outline]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/FormVersionId'
+      responses:
+        '200': {$ref: '#/components/responses/OutlineOk'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.monitor
+      x-awqs-ownership: assigned
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.attempt.roster-read
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-024, REQ-QB-DSC-051], alg: [ALG-QB-CBT-005], thr: [THR-QB-CBT-007], tst: [TST-QB-CBT-030]}
+      x-awqs-status: outline
+      x-awqs-slice: S
+      x-awqs-deferred-by: DEC-009
+  /api/v1/awqs/attempts/{attemptId}/time-extensions:
+    post:
+      operationId: extendAttemptTime
+      summary: Proctor adds time to one attempt, with a reason (outline)
+      description: OUTLINE, DEFERRED-by-DEC-009. Only before finalization; the deadline never moves backwards; reason mandatory; audited.
+      tags: [summative_outline]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OutlineResource'}
+      responses:
+        '200': {$ref: '#/components/responses/OutlineOk'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.extend-time
+      x-awqs-ownership: assigned
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: true
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.attempt.time-extended
+      x-awqs-error-codes: [VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_IN_FLIGHT, IDEMPOTENCY_KEY_REUSED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_FINALIZED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-025, REQ-QB-DSC-034], alg: [ALG-QB-CBT-002, ALG-QB-CBT-009], thr: [THR-QB-CBT-010], tst: [TST-QB-CBT-031]}
+      x-awqs-status: outline
+      x-awqs-slice: S
+      x-awqs-deferred-by: DEC-009
+  /api/v1/awqs/attempts/{attemptId}/incidents:
+    post:
+      operationId: recordProctorIncident
+      summary: Proctor records an incident note against one attempt (outline)
+      description: OUTLINE, DEFERRED-by-DEC-009. Coded reason plus a short note; no camera, screen or biometric data; audited. A retry must not duplicate the note, so an Idempotency-Key is required. The permission is a proposal of the companion document.
+      tags: [summative_outline]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OutlineResource'}
+      responses:
+        '200': {$ref: '#/components/responses/OutlineOk'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.record-incident
+      x-awqs-permission-status: proposed-new
+      x-awqs-ownership: assigned
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: true
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.attempt.incident-recorded
+      x-awqs-error-codes: [VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_IN_FLIGHT, IDEMPOTENCY_KEY_REUSED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-025, REQ-QB-DSC-051], alg: [ALG-QB-CBT-010], thr: [THR-QB-CBT-007, THR-QB-CBT-008], tst: [TST-QB-CBT-030]}
+      x-awqs-status: outline
+      x-awqs-slice: S
+      x-awqs-deferred-by: DEC-009
+  /api/v1/awqs/exam-forms/{formVersionId}/participants/{participantRef}/accommodation:
+    put:
+      operationId: setAccommodation
+      summary: Record an accommodation category for one participant and form (outline)
+      description: OUTLINE, DEFERRED-by-DEC-009. A category and an approver; no diagnosis, no medical detail, no free text. Applies before the exam starts.
+      tags: [summative_outline]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/FormVersionId'
+      - name: participantRef
+        in: path
+        required: true
+        description: Opaque reference of the participant within the tenant. Identity of learners is not modelled yet (BLK-QB-CBT-03).
+        schema: {type: string, minLength: 1, maxLength: 64, pattern: '^[A-Za-z0-9_-]+$'}
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OutlineResource'}
+      responses:
+        '200': {$ref: '#/components/responses/OutlineOk'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:accommodation.manage
+      x-awqs-ownership: tenant-staff
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.accommodation.set
+      x-awqs-error-codes: [VALIDATION_FAILED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RESOURCE_CONFLICT, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-033, REQ-QB-DSC-034, REQ-QB-DSC-052], alg: [ALG-QB-CBT-009], thr: [THR-QB-CBT-007], tst: [TST-QB-CBT-032]}
+      x-awqs-status: outline
+      x-awqs-slice: S
+      x-awqs-deferred-by: DEC-009
+  /api/v1/awqs/attempts/{attemptId}/late-acceptance:
+    post:
+      operationId: acceptLateResponses
+      summary: Privileged acceptance of quarantined late responses (outline, candidate)
+      description: OUTLINE, DEFERRED-by-DEC-009. Candidate option (b) of open question OQ-QB-CBT-04; requires step-up, a reason and an independent approver. Produces a policy-correction score revision; never reopens the attempt and never creates a second receipt.
+      tags: [summative_outline]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      - $ref: '#/components/parameters/AttemptId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/OutlineResource'}
+      responses:
+        '200': {$ref: '#/components/responses/OutlineOk'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:attempt.accept-late
+      x-awqs-permission-status: proposed-new
+      x-awqs-ownership: tenant-staff
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-STD
+      x-awqs-deadline-class: write
+      x-awqs-idempotency-required: true
+      x-awqs-step-up: true
+      x-awqs-audit-operation: awqs.attempt.late-accepted
+      x-awqs-error-codes: [VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED, IDEMPOTENCY_IN_FLIGHT, IDEMPOTENCY_KEY_REUSED, STEP_UP_REQUIRED, NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, AWQS_ATTEMPT_NOT_FINAL, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-CBT-009], alg: [ALG-QB-CBT-006], thr: [THR-QB-CBT-010, THR-QB-CBT-014], tst: [TST-QB-CBT-033]}
+      x-awqs-status: outline
+      x-awqs-slice: S
+      x-awqs-deferred-by: DEC-009
+  /api/v1/awqs/attempts/{attemptId}/released-result:
+    get:
+      operationId: getReleasedResult
+      summary: Participant or linked guardian reads a released summative result (outline)
+      description: OUTLINE, DEFERRED-by-DEC-009. Only after authorised release; guardian only for the linked child of the same school tenant (DEC-012, BLK-QB-DM-04 of the data design).
+      tags: [summative_outline]
+      security:
+      - humanSession: []
+      parameters:
+      - $ref: '#/components/parameters/CorrelationId'
+      - $ref: '#/components/parameters/AttemptId'
+      responses:
+        '200': {$ref: '#/components/responses/OutlineOk'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+      x-awqs-actor: H
+      x-awqs-required-permission: awqs:result.read
+      x-awqs-ownership: self-or-linked-guardian
+      x-awqs-admission-class: EC-A
+      x-awqs-body-limit-class: B-NONE
+      x-awqs-deadline-class: read
+      x-awqs-idempotency-required: false
+      x-awqs-step-up: false
+      x-awqs-audit-operation: awqs.result.read
+      x-awqs-error-codes: [NOT_FOUND, FORBIDDEN, AUTHENTICATION_REQUIRED, RATE_LIMITED, SERVICE_UNAVAILABLE, INTERNAL_ERROR]
+      x-awqs-trace: {req: [REQ-QB-DSC-027, REQ-QB-DSC-028], alg: [ALG-QB-CBT-010], thr: [THR-QB-CBT-003], tst: [TST-QB-CBT-034]}
+      x-awqs-status: outline
+      x-awqs-slice: S
+      x-awqs-deferred-by: DEC-009
+components:
+  securitySchemes:
+    humanSession:
+      type: http
+      scheme: bearer
+      description: Opaque session token held by the consumer's server-side broker; never by the participant device (COB-QB-CBT-01). Tenant is taken from the session, never from the request.
+      x-awqs-actor: H
+  parameters:
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Optional inbound request identifier accepted only from the trusted hop (charset [A-Za-z0-9-], at most 64). Otherwise the server generates one; the effective value is in meta.correlationId and the same header.
+      schema: {type: string, maxLength: 64, pattern: '^[A-Za-z0-9-]+$'}
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Required on this operation. 1 to 128 characters of [A-Za-z0-9_:.-]. Same key and same content yields one committed effect and an identical replayed response; same key with different content is IDEMPOTENCY_KEY_REUSED. Domain uniqueness decides correctness beyond the key window.
+      schema: {type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9_:.-]+$'}
+      example: submit-demo-0001
+    FormVersionId:
+      name: formVersionId
+      in: path
+      required: true
+      description: Identifier of a published exam form version (a practice set or form) visible to the participant.
+      schema: {type: string, format: uuid}
+    AttemptId:
+      name: attemptId
+      in: path
+      required: true
+      description: Identifier of an attempt. Another participant's attempt, another tenant's attempt and an unknown identifier all answer NOT_FOUND with one body.
+      schema: {type: string, format: uuid}
+    AttemptItemId:
+      name: attemptItemId
+      in: path
+      required: true
+      description: Identifier of one item position within the attempt (not the item version identifier).
+      schema: {type: string, format: uuid}
+  headers:
+    RetryAfter:
+      description: Whole seconds, at least 1.
+      schema: {type: integer, minimum: 1}
+    CorrelationId:
+      description: Effective correlation identifier (same as meta.correlationId).
+      schema: {type: string}
+    NoStore:
+      description: no-store on every response; private by design (COB-QB-CBT-04).
+      schema: {type: string, const: no-store}
+    IdempotentReplayed:
+      description: true when the response replays the first response for this Idempotency-Key.
+      schema: {type: string, const: 'true'}
+  responses:
+    BadRequest:
+      description: 'Validation failed (VALIDATION_FAILED, IDEMPOTENCY_KEY_REQUIRED). details.fields lists JSON pointers and coded reasons and never echoes a value.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            validation:
+              value:
+                success: false
+                error:
+                  code: VALIDATION_FAILED
+                  message: Input failed validation.
+                  category: validation
+                  details: {fields: [{pointer: /answer/optionIds/0, code: not_an_option_of_item}]}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d1, requestId: req-demo-0101}
+            idempotencyKeyRequired:
+              value:
+                success: false
+                error: {code: IDEMPOTENCY_KEY_REQUIRED, message: This operation requires an Idempotency-Key., category: validation}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d2, requestId: req-demo-0102}
+    Unauthorized:
+      description: AUTHENTICATION_REQUIRED. One code and one body for every cause (no, expired, revoked or malformed credential).
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: AUTHENTICATION_REQUIRED, message: Authentication is required., category: security}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d3, requestId: req-demo-0103}
+    Forbidden:
+      description: FORBIDDEN or STEP_UP_REQUIRED. Authenticated but not allowed. Never names the deciding layer; no effect occurred.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: FORBIDDEN, message: The request is not allowed., category: security}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d4, requestId: req-demo-0104}
+    NotFound:
+      description: NOT_FOUND. One body for an unknown route, an unknown or hidden object, another participant's attempt and another tenant's object.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: NOT_FOUND, message: The resource was not found., category: security}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d5, requestId: req-demo-0105}
+    Conflict:
+      description: 'A domain conflict. Codes: RESOURCE_CONFLICT, IDEMPOTENCY_IN_FLIGHT (Retry-After), AWQS_ATTEMPT_FINALIZED, AWQS_ATTEMPT_NOT_FINAL, AWQS_RESPONSE_SEQUENCE_STALE, AWQS_ACK_MISSING. The code present on a given operation is listed in x-awqs-error-codes.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            sequenceStale:
+              value:
+                success: false
+                error:
+                  code: AWQS_RESPONSE_SEQUENCE_STALE
+                  message: A newer answer for this item is already stored.
+                  category: domain
+                  details: {reason: stale_sequence, currentSeq: 3}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d6, requestId: req-demo-0106}
+            attemptFinalized:
+              value:
+                success: false
+                error: {code: AWQS_ATTEMPT_FINALIZED, message: The attempt is already final., category: domain, details: {reason: attempt_final}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d7, requestId: req-demo-0107}
+            attemptNotFinal:
+              value:
+                success: false
+                error: {code: AWQS_ATTEMPT_NOT_FINAL, message: The attempt is not final yet., category: domain, details: {reason: not_final}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d8, requestId: req-demo-0108}
+            ackMissing:
+              value:
+                success: false
+                error: {code: AWQS_ACK_MISSING, message: The server holds fewer acknowledged answers than the client reports. Nothing was submitted., category: domain, details: {reason: ack_missing}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000d9, requestId: req-demo-0109}
+            inFlight:
+              value:
+                success: false
+                error: {code: IDEMPOTENCY_IN_FLIGHT, message: The same request is in progress., category: domain, details: {retryAfterSeconds: 1}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000da, requestId: req-demo-0110}
+    PayloadTooLarge:
+      description: PAYLOAD_TOO_LARGE. The body exceeded the limit of its body-limit class; nothing was parsed.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: PAYLOAD_TOO_LARGE, message: The request body is too large., category: validation}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000db, requestId: req-demo-0111}
+    Unprocessable:
+      description: 'A well-formed request refused by a domain rule. Codes: UNPROCESSABLE, IDEMPOTENCY_KEY_REUSED, AWQS_ATTEMPT_NOT_OPEN, AWQS_ATTEMPT_LIMIT_REACHED, AWQS_DEADLINE_PASSED, AWQS_RESPONSE_SEQUENCE_REUSED, AWQS_FEEDBACK_NOT_AVAILABLE. details.reason is a coded value, never free text.'
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          examples:
+            notOpen:
+              value:
+                success: false
+                error: {code: AWQS_ATTEMPT_NOT_OPEN, message: The exam form is not open for attempts., category: domain, details: {reason: purpose_not_in_slice}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000dc, requestId: req-demo-0112}
+            limitReached:
+              value:
+                success: false
+                error: {code: AWQS_ATTEMPT_LIMIT_REACHED, message: The attempt limit of this form is reached., category: domain, details: {reason: attempt_limit}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000dd, requestId: req-demo-0113}
+            deadlinePassed:
+              value:
+                success: false
+                error: {code: AWQS_DEADLINE_PASSED, message: The deadline has passed; the answer was not stored., category: domain, details: {reason: deadline_passed}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000de, requestId: req-demo-0114}
+            sequenceReused:
+              value:
+                success: false
+                error: {code: AWQS_RESPONSE_SEQUENCE_REUSED, message: This sequence number was already used for a different answer., category: domain, details: {reason: sequence_reused, currentSeq: 2}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000df, requestId: req-demo-0115}
+            feedbackNotAvailable:
+              value:
+                success: false
+                error: {code: AWQS_FEEDBACK_NOT_AVAILABLE, message: Feedback is not available under the policy of this exam., category: domain, details: {reason: policy}}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000e0, requestId: req-demo-0116}
+            keyReused:
+              value:
+                success: false
+                error: {code: IDEMPOTENCY_KEY_REUSED, message: The key was used with different content., category: domain}
+                meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000e1, requestId: req-demo-0117}
+    TooManyRequests:
+      description: RATE_LIMITED. A hard budget refused; Retry-After carries whole seconds; identical body for every bucket.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: RATE_LIMITED, message: Too many requests., category: infrastructure, details: {retryAfterSeconds: 7}}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000e2, requestId: req-demo-0118}
+    InternalError:
+      description: INTERNAL_ERROR. Only the correlation identifier is shown; no stack, SQL or provider text.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: INTERNAL_ERROR, message: An unexpected error occurred., category: internal}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000e3, requestId: req-demo-0119}
+    ServiceUnavailable:
+      description: OVERLOADED or SERVICE_UNAVAILABLE. A concurrency cap, deadline or dependency failure refused the request; Retry-After within a few seconds.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ApiError'}
+          example:
+            success: false
+            error: {code: OVERLOADED, message: The service is busy; retry shortly., category: infrastructure, details: {retryAfterSeconds: 2}}
+            meta: {correlationId: 3b9c6a52-0000-4000-8000-0000000000e4, requestId: req-demo-0120}
+    OutlineOk:
+      description: Outline. The body is not specified in this candidate.
+      headers:
+        X-Correlation-ID: {$ref: '#/components/headers/CorrelationId'}
+        Cache-Control: {$ref: '#/components/headers/NoStore'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/OutlineEnvelope'}
+  schemas:
+    ApiMeta:
+      type: object
+      additionalProperties: false
+      properties:
+        correlationId: {type: string}
+        requestId: {type: string}
+      description: Identifiers for tracing one request across audit, outbox and telemetry.
+    ErrorCode:
+      type: string
+      enum:
+      - VALIDATION_FAILED
+      - IDEMPOTENCY_KEY_REQUIRED
+      - UNSUPPORTED_MEDIA_TYPE
+      - PAYLOAD_TOO_LARGE
+      - AUTHENTICATION_REQUIRED
+      - FORBIDDEN
+      - STEP_UP_REQUIRED
+      - NOT_FOUND
+      - RESOURCE_CONFLICT
+      - IDEMPOTENCY_IN_FLIGHT
+      - IDEMPOTENCY_KEY_REUSED
+      - UNPROCESSABLE
+      - RATE_LIMITED
+      - OVERLOADED
+      - SERVICE_UNAVAILABLE
+      - INTERNAL_ERROR
+      - AWQS_ATTEMPT_NOT_OPEN
+      - AWQS_ATTEMPT_LIMIT_REACHED
+      - AWQS_ATTEMPT_FINALIZED
+      - AWQS_ATTEMPT_NOT_FINAL
+      - AWQS_DEADLINE_PASSED
+      - AWQS_RESPONSE_SEQUENCE_STALE
+      - AWQS_RESPONSE_SEQUENCE_REUSED
+      - AWQS_ACK_MISSING
+      - AWQS_FEEDBACK_NOT_AVAILABLE
+      description: Stable client-facing code. The first sixteen are a local copy of the base taxonomy of the AWBMS step 8 conventions at 63c018a; the AWQS_ codes are candidates. A client MUST treat an unknown code as its HTTP status class; new codes are additive.
+    ErrorDetails:
+      type: object
+      description: Coded, never echoing a submitted value, an answer or a secret. Open like the AWBMS ErrorDetails so that a coded reason can be added; the rule against echoing is a design rule, tested by TST-QB-CBT-025.
+      properties:
+        fields:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [pointer, code]
+            properties:
+              pointer: {type: string}
+              code: {type: string}
+        reason: {type: string, description: Coded reason; never free text.}
+        retryAfterSeconds: {type: integer, minimum: 1}
+        maxAgeSeconds: {type: integer, minimum: 1, description: Step-up window in seconds on STEP_UP_REQUIRED (AWBMS shape).}
+        currentSeq: {type: integer, minimum: 0}
+      additionalProperties: true
+    ApiError:
+      type: object
+      additionalProperties: false
+      required: [success, error]
+      description: Error envelope, local copy of the shape used by the AWBMS step 8 conventions (success, error.code, error.message, error.category, error.details, meta).
+      properties:
+        success: {const: false}
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code: {$ref: '#/components/schemas/ErrorCode'}
+            message: {type: string, description: 'Safe, language-neutral, no internals; school-facing copy is composed by the consumer.'}
+            category: {type: string, enum: [domain, security, validation, infrastructure, internal]}
+            details: {$ref: '#/components/schemas/ErrorDetails'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    OutlineResource:
+      type: object
+      additionalProperties: true
+      description: Outline body of a DEFERRED operation; not specified.
+    OutlineEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/OutlineResource'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    AttemptTimer:
+      type: object
+      additionalProperties: false
+      required: [mode, serverTime, deadline, remainingSeconds, warningThresholdsSeconds, adjusted]
+      description: Timer snapshot computed by the server at serverTime. The device clock is never authority (ALG-QB-CBT-002).
+      properties:
+        mode:
+          type: string
+          enum: [none, advisory, enforced]
+          description: none = untimed; advisory = shown but not enforced (candidate for practice and formative); enforced = the server refuses answers after the deadline (candidate for summative). Proposed field time_policy, see the companion document.
+        serverTime: {type: string, format: date-time}
+        deadline: {type: [string, 'null'], format: date-time, description: Effective deadline including any accommodation; null when mode is none.}
+        remainingSeconds: {type: [integer, 'null'], minimum: 0, description: Seconds from serverTime to the effective deadline; null when mode is none.}
+        warningThresholdsSeconds:
+          type: array
+          items: {type: integer, minimum: 1}
+          description: Remaining-time thresholds at which the client warns once (REQ-QB-DSC-049). Values are set by owner, not yet set; the examples are illustrative.
+        adjusted: {type: boolean, description: true when the deadline includes an accommodation or a proctor extension.}
+    NavigationEntry:
+      type: object
+      additionalProperties: false
+      required: [attemptItemId, position, answered, flagged, ackedSeq]
+      properties:
+        attemptItemId: {type: string, format: uuid}
+        position: {type: integer, minimum: 1}
+        answered: {type: boolean}
+        flagged: {type: boolean}
+        ackedSeq: {type: integer, minimum: 0, description: Highest stored sequence for the item; 0 when none.}
+    Attempt:
+      type: object
+      additionalProperties: false
+      required: [attemptId, formVersionId, purpose, state, attemptNo, startedAt, timer, feedbackPolicy, itemCount, answeredCount, receiptId, navigation]
+      properties:
+        attemptId: {type: string, format: uuid}
+        formVersionId: {type: string, format: uuid}
+        purpose: {type: string, enum: [practice, formative], description: This candidate slice serves only practice and formative.}
+        state: {type: string, enum: [in_progress, submitted, expired], description: 'void exists server-side for staff; a voided attempt answers NOT_FOUND to the participant in this candidate.'}
+        attemptNo: {type: integer, minimum: 1}
+        startedAt: {type: string, format: date-time}
+        timer: {$ref: '#/components/schemas/AttemptTimer'}
+        feedbackPolicy: {type: string, enum: [immediate, after_submit, after_release]}
+        itemCount: {type: integer, minimum: 1}
+        answeredCount: {type: integer, minimum: 0}
+        receiptId: {type: [string, 'null'], format: uuid}
+        navigation:
+          type: array
+          items: {$ref: '#/components/schemas/NavigationEntry'}
+    AttemptSummary:
+      type: object
+      additionalProperties: false
+      required: [attemptId, attemptNo, state, startedAt, receiptId]
+      description: One own attempt in a list. No item text, answer, score or timer.
+      properties:
+        attemptId: {type: string, format: uuid}
+        attemptNo: {type: integer, minimum: 1}
+        state: {type: string, enum: [in_progress, submitted, expired]}
+        startedAt: {type: string, format: date-time}
+        receiptId: {type: [string, 'null'], format: uuid}
+    AttemptListEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data:
+          type: object
+          additionalProperties: false
+          required: [attempts]
+          properties:
+            attempts:
+              type: array
+              maxItems: 100
+              items: {$ref: '#/components/schemas/AttemptSummary'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    StartAttemptRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        noticeVersionRef: {type: string, maxLength: 64, description: Echo of the participant notice version shown before starting; compared with the version pinned on the form.}
+    StartAttemptEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data:
+          type: object
+          additionalProperties: false
+          required: [resumed, attempt]
+          properties:
+            resumed: {type: boolean}
+            attempt: {$ref: '#/components/schemas/Attempt'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    AttemptEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/Attempt'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    ParticipantOption:
+      type: object
+      additionalProperties: false
+      required: [id, text]
+      description: Allowlisted option. No correctness flag, no feedback, no weight, no authored-position flag (the server has already applied the order; dropping anchored from the allowlist is a proposal to the data design ALG-QB-008). The identifier is opaque and does not encode correctness or position.
+      properties:
+        id: {type: string, minLength: 1, maxLength: 64}
+        text: {type: string}
+    ParticipantMedia:
+      type: object
+      additionalProperties: false
+      required: [mediaId, kind, altText]
+      description: Media reference with the text equivalent. href is a time-limited, tenant-bound reference issued after authorisation; it exists only if an approved storage port is admitted (BLK-QB-DM-10 of the data design).
+      properties:
+        mediaId: {type: string, format: uuid}
+        kind: {type: string, enum: [image, audio, video]}
+        altText: {type: string, minLength: 1}
+        href: {type: string, format: uri}
+        expiresAt: {type: string, format: date-time}
+    StemText:
+      type: object
+      additionalProperties: false
+      required: [format, text]
+      properties:
+        format: {type: string, enum: [plain]}
+        text: {type: string}
+    AnswerChoice:
+      type: object
+      additionalProperties: false
+      required: [kind, optionIds]
+      description: Selected option identifiers. An empty list clears the answer (unanswered).
+      properties:
+        kind: {const: choice}
+        optionIds: {type: array, uniqueItems: true, maxItems: 26, items: {type: string, minLength: 1, maxLength: 64}}
+    AnswerBoolean:
+      type: object
+      additionalProperties: false
+      required: [kind, value]
+      properties:
+        kind: {const: boolean}
+        value: {type: boolean}
+    AnswerText:
+      type: object
+      additionalProperties: false
+      required: [kind, text]
+      description: Free text of a short answer or essay. The maximum length is set by owner, not yet set; the body limit class bounds it meanwhile.
+      properties:
+        kind: {const: text}
+        text: {type: string}
+    Answer:
+      oneOf:
+      - $ref: '#/components/schemas/AnswerChoice'
+      - $ref: '#/components/schemas/AnswerBoolean'
+      - $ref: '#/components/schemas/AnswerText'
+      discriminator:
+        propertyName: kind
+        mapping:
+          choice: '#/components/schemas/AnswerChoice'
+          boolean: '#/components/schemas/AnswerBoolean'
+          text: '#/components/schemas/AnswerText'
+    CurrentAnswer:
+      type: object
+      additionalProperties: false
+      required: [ackedSeq, answer]
+      properties:
+        ackedSeq: {type: integer, minimum: 1}
+        answer: {$ref: '#/components/schemas/Answer'}
+    ParticipantItem:
+      type: object
+      additionalProperties: false
+      x-awqs-class: participant-safe
+      required: [attemptItemId, position, viewId, type, responseShape, stem, options, media, flagged, currentAnswer]
+      description: |-
+        Participant projection, an allowlist. Absent by design: scoring, keys, accepted answers, rubric, explanation,
+        option feedback, source, AI provenance, status, curriculum reference, difficulty, cognitive level, eligible
+        purposes, the form seed and the number of correct options of a multiple-choice item. Per-type presence rules
+        (an if/then construct is avoided on purpose, see the companion document): single_choice and multiple_choice
+        carry at least two options; true_false carries trueLabel and falseLabel and no options; short_answer and essay
+        carry no options. These rules are prose, not schema, and a generator will not enforce them.
+      properties:
+        attemptItemId: {type: string, format: uuid}
+        position: {type: integer, minimum: 1}
+        viewId: {type: string, format: uuid}
+        type: {type: string, enum: [single_choice, multiple_choice, true_false, short_answer, essay]}
+        responseShape: {type: string, enum: [single, multiple, boolean, text]}
+        stem: {$ref: '#/components/schemas/StemText'}
+        trueLabel: {type: string}
+        falseLabel: {type: string}
+        options:
+          type: array
+          maxItems: 26
+          items: {$ref: '#/components/schemas/ParticipantOption'}
+          description: In the order persisted at first presentation, identical on every later read.
+        media:
+          type: array
+          items: {$ref: '#/components/schemas/ParticipantMedia'}
+        flagged: {type: boolean}
+        currentAnswer:
+          oneOf:
+          - {$ref: '#/components/schemas/CurrentAnswer'}
+          - {type: 'null'}
+    ParticipantItemEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/ParticipantItem'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    ResponseSubmission:
+      type: object
+      additionalProperties: false
+      required: [clientSeq, answer]
+      properties:
+        clientSeq: {type: integer, minimum: 1, description: Strictly increasing per attempt item; gaps allowed; the highest stored sequence is the current answer.}
+        answer: {$ref: '#/components/schemas/Answer'}
+    Ack:
+      type: object
+      additionalProperties: false
+      required: [attemptItemId, ackedSeq, savedAt, replayed, answeredCount, timer]
+      description: Durable acknowledgement, returned only after commit.
+      properties:
+        attemptItemId: {type: string, format: uuid}
+        ackedSeq: {type: integer, minimum: 1}
+        savedAt: {type: string, format: date-time}
+        replayed: {type: boolean}
+        answeredCount: {type: integer, minimum: 0}
+        timer: {$ref: '#/components/schemas/AttemptTimer'}
+    AckEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/Ack'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    FlagRequest:
+      type: object
+      additionalProperties: false
+      required: [flagged]
+      properties:
+        flagged: {type: boolean}
+    FlagEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data:
+          type: object
+          additionalProperties: false
+          required: [attemptItemId, flagged]
+          properties:
+            attemptItemId: {type: string, format: uuid}
+            flagged: {type: boolean}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    AckManifestEntry:
+      type: object
+      additionalProperties: false
+      required: [attemptItemId, ackedSeq]
+      properties:
+        attemptItemId: {type: string, format: uuid}
+        ackedSeq: {type: integer, minimum: 0}
+    SubmitRequest:
+      type: object
+      additionalProperties: false
+      required: [confirm, ackManifest]
+      properties:
+        confirm: {const: true, description: The participant confirmed the final submission (REQ-QB-DSC-022).}
+        ackManifest:
+          type: array
+          maxItems: 500
+          items: {$ref: '#/components/schemas/AckManifestEntry'}
+          description: Highest acknowledged sequence the client holds per item. Items with no acknowledged answer may be omitted or sent with 0.
+    Receipt:
+      type: object
+      additionalProperties: false
+      required: [receiptId, displayCode, attemptId, finalizationKind, finalizedAt, answeredCount, itemCount, answersDigest, alreadyFinal]
+      description: The one final receipt of an attempt. It carries no score and no answer content.
+      properties:
+        receiptId: {type: string, format: uuid}
+        displayCode: {type: string, pattern: '^RCPT-[A-Z0-9-]{4,24}$', description: Short code a participant can quote; it is not authority and grants no access.}
+        attemptId: {type: string, format: uuid}
+        finalizationKind: {type: string, enum: [participant, server_timeout]}
+        finalizedAt: {type: string, format: date-time}
+        answeredCount: {type: integer, minimum: 0}
+        itemCount: {type: integer, minimum: 1}
+        answersDigest:
+          type: object
+          additionalProperties: false
+          required: [algorithm, value]
+          description: Digest over the ordered stored answers at finalization (item, highest sequence, answer digest); it proves the stored set, not what the client manifest claimed, which is not stored. The construction is a candidate (ALG-QB-CBT-004).
+          properties:
+            algorithm: {const: sha-256}
+            value: {type: string, pattern: '^[0-9a-f]{64}$'}
+        alreadyFinal: {type: boolean, description: true when this request did not create the receipt.}
+    ReceiptEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/Receipt'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    ItemFeedback:
+      type: object
+      additionalProperties: false
+      x-awqs-class: policy-gated-feedback
+      required: [attemptItemId, status, basedOnSeq]
+      description: Correctness and explanation for one answered item. The only item-level schema that may carry correctness; present only under the feedback policy. Correctness of one option reveals the key by elimination, which is why the policy gates it.
+      properties:
+        attemptItemId: {type: string, format: uuid}
+        status: {type: string, enum: [pending, available]}
+        basedOnSeq: {type: integer, minimum: 1, description: The answer sequence the feedback is computed from.}
+        retryAfterSeconds: {type: integer, minimum: 1, description: Poll hint while status is pending.}
+        correct: {type: boolean}
+        pointsAwarded: {type: number, multipleOf: 0.01}
+        maxPoints: {type: number, multipleOf: 0.01}
+        explanation: {$ref: '#/components/schemas/StemText'}
+    ItemFeedbackEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/ItemFeedback'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
+    ScoreSummary:
+      type: object
+      additionalProperties: false
+      x-awqs-class: policy-gated-feedback
+      required: [attemptId, status]
+      description: Totals of a practice or formative attempt under the feedback policy. Not an input to the B03 interface.
+      properties:
+        attemptId: {type: string, format: uuid}
+        status: {type: string, enum: [pending, available]}
+        revisionNo: {type: integer, minimum: 1}
+        retryAfterSeconds: {type: integer, minimum: 1, description: Poll hint while status is pending.}
+        totalPoints: {type: number, multipleOf: 0.01}
+        maxTotalPoints: {type: number, multipleOf: 0.01}
+    ScoreSummaryEnvelope:
+      type: object
+      additionalProperties: false
+      required: [success, data]
+      properties:
+        success: {const: true}
+        data: {$ref: '#/components/schemas/ScoreSummary'}
+        meta: {$ref: '#/components/schemas/ApiMeta'}
