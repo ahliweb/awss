@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:awss:awqs:item-version:candidate-0.1.0",
+  "$comment": "CANDIDATE (AWSS issue #17, Document Changeset QB-03). Pre-UXT, NOT FROZEN, not an external standard, not a contract. Semantic rules that JSON Schema cannot express (unique option IDs, key references that resolve, rubric totals, decimal precision, lifecycle readiness) are listed as SEM-01..SEM-10 in AWQS-CANONICAL-DATA-ACCESS-DESIGN.md. The custom annotation x-awqs-class marks content that must never reach a participant projection: key-bearing (keys, accepted answers, rubric, explanation, option feedback), restricted-metadata (AI provenance) and staff-only (purposes, curriculum, cognitive level, difficulty estimate, status, source). Validators ignore it; the projection oracle TST-QB-DM-016 uses it.",
+  "title": "AWQS item version (candidate)",
+  "description": "One immutable-once-reviewed version of a question item, authoring and exchange representation. Not the participant projection.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "item_id", "version", "type", "language", "status", "stem", "source"],
+  "properties": {
+    "schema_version": {
+      "description": "Version of this candidate schema. The only value accepted by this candidate is 0.1.0.",
+      "const": "0.1.0"
+    },
+    "item_id": {
+      "description": "Logical item identifier, stable across versions. Opaque; not derived from imported file position or content hash.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "version": {
+      "description": "Version number of the item, starting at 1.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "type": {
+      "description": "Discriminator. P0 types only; later types (numeric, matching, ordering and so on) are deliberately rejected by this candidate.",
+      "enum": ["single_choice", "multiple_choice", "true_false", "short_answer", "essay"]
+    },
+    "language": {
+      "description": "Language tag of the item text, for example id-ID.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "status": {
+      "description": "AWQS lifecycle state of this version.",
+      "x-awqs-class": "staff-only",
+      "enum": ["draft", "structurally_validated", "in_review", "approved", "published", "retired", "archived"]
+    },
+    "eligible_purposes": {
+      "description": "Assessment purposes this version may be used for.",
+      "x-awqs-class": "staff-only",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["formative", "practice", "summative", "high_stakes"] }
+    },
+    "curriculum": {
+      "x-awqs-class": "staff-only",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": { "type": "string", "minLength": 1 },
+        "grade": { "type": "integer", "minimum": 1, "maximum": 12 },
+        "refs": {
+          "description": "References into a tenant-configured, versioned curriculum profile.",
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["profile_id", "element_id"],
+            "properties": {
+              "profile_id": { "type": "string", "minLength": 1 },
+              "element_id": { "type": "string", "minLength": 1 }
+            }
+          }
+        },
+        "non_curricular_reason": { "enum": ["non_curricular_practice", "other_documented"] }
+      }
+    },
+    "cognitive_level": {
+      "description": "Revised Bloom level C1 to C6; describes thinking, not empirical difficulty.",
+      "x-awqs-class": "staff-only",
+      "enum": ["C1", "C2", "C3", "C4", "C5", "C6"]
+    },
+    "difficulty_estimate": {
+      "description": "Author estimate only; empirical difficulty is separate analytics.",
+      "x-awqs-class": "staff-only",
+      "enum": ["easy", "medium", "hard"]
+    },
+    "stem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["format", "text"],
+      "properties": {
+        "format": { "description": "Only plain text in this candidate; sanitised rich formats are undecided.", "enum": ["plain"] },
+        "text": { "type": "string", "minLength": 1, "pattern": "\\S" }
+      }
+    },
+    "media": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["media_id", "kind", "alt_text"],
+        "properties": {
+          "media_id": { "type": "string", "minLength": 1 },
+          "kind": { "enum": ["image"] },
+          "alt_text": { "type": "string", "minLength": 1, "pattern": "\\S" }
+        }
+      }
+    },
+    "options": {
+      "description": "Choice options with stable identifiers. Correctness is never stored on an option; keys live only in scoring.",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 26,
+      "items": { "$ref": "#/$defs/option" }
+    },
+    "shuffle_options": {
+      "description": "Per-item attribute, not a default. Options with anchored true keep their position when shuffled.",
+      "type": "boolean"
+    },
+    "labels": {
+      "description": "Display labels for true_false.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["true_text", "false_text"],
+      "properties": {
+        "true_text": { "type": "string", "minLength": 1 },
+        "false_text": { "type": "string", "minLength": 1 }
+      }
+    },
+    "scoring": {
+      "description": "Scoring rule. Shape depends on type. Key-bearing.",
+      "type": "object",
+      "x-awqs-class": "key-bearing"
+    },
+    "explanation": {
+      "description": "Explanation shown only when the feedback policy allows.",
+      "type": "string",
+      "x-awqs-class": "key-bearing"
+    },
+    "source": { "$ref": "#/$defs/source" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "type": { "const": "single_choice" } }, "required": ["type"] },
+      "then": {
+        "required": ["options", "scoring"],
+        "properties": { "scoring": { "$ref": "#/$defs/scoring_single_choice" }, "labels": false }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "multiple_choice" } }, "required": ["type"] },
+      "then": {
+        "required": ["options", "scoring"],
+        "properties": { "scoring": { "$ref": "#/$defs/scoring_multiple_choice" }, "labels": false }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "true_false" } }, "required": ["type"] },
+      "then": {
+        "required": ["scoring"],
+        "properties": {
+          "scoring": { "$ref": "#/$defs/scoring_true_false" },
+          "options": false,
+          "shuffle_options": false
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "short_answer" } }, "required": ["type"] },
+      "then": {
+        "required": ["scoring"],
+        "properties": {
+          "scoring": { "$ref": "#/$defs/scoring_short_answer" },
+          "options": false,
+          "shuffle_options": false,
+          "labels": false
+        }
+      }
+    },
+    {
+      "if": { "properties": { "type": { "const": "essay" } }, "required": ["type"] },
+      "then": {
+        "required": ["scoring"],
+        "properties": {
+          "scoring": { "$ref": "#/$defs/scoring_essay" },
+          "options": false,
+          "shuffle_options": false,
+          "labels": false
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "local_id": {
+      "description": "Identifier unique within its parent (rubric criterion or level).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+    },
+    "option_id": {
+      "description": "Stable option identifier, unique within an item version (SEM-01). Should be opaque: it must not encode correctness.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{1,32}$"
+    },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "$ref": "#/$defs/option_id" },
+        "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+        "anchored": { "type": "boolean" },
+        "feedback": { "type": "string", "x-awqs-class": "key-bearing" }
+      }
+    },
+    "points_max": { "type": "number", "exclusiveMinimum": 0 },
+    "points_penalty": { "type": "number", "maximum": 0 },
+    "scoring_single_choice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["correct_option_ids", "max_points", "incorrect_points", "unanswered_points"],
+      "properties": {
+        "correct_option_ids": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/option_id" }
+        },
+        "max_points": { "$ref": "#/$defs/points_max" },
+        "incorrect_points": { "$ref": "#/$defs/points_penalty" },
+        "unanswered_points": { "$ref": "#/$defs/points_penalty" }
+      }
+    },
+    "scoring_multiple_choice": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "correct_option_ids", "max_points", "incorrect_points", "unanswered_points"],
+          "properties": {
+            "mode": { "const": "exact" },
+            "correct_option_ids": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/option_id" }
+            },
+            "max_points": { "$ref": "#/$defs/points_max" },
+            "incorrect_points": { "$ref": "#/$defs/points_penalty" },
+            "unanswered_points": { "$ref": "#/$defs/points_penalty" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["mode", "correct_option_ids", "max_points", "unanswered_points", "wrong_penalty_fraction"],
+          "properties": {
+            "mode": { "const": "partial" },
+            "correct_option_ids": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "$ref": "#/$defs/option_id" }
+            },
+            "max_points": { "$ref": "#/$defs/points_max" },
+            "unanswered_points": { "$ref": "#/$defs/points_penalty" },
+            "wrong_penalty_fraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 }
+          }
+        }
+      ]
+    },
+    "scoring_true_false": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["correct_value", "max_points", "incorrect_points", "unanswered_points"],
+      "properties": {
+        "correct_value": { "type": "boolean" },
+        "max_points": { "$ref": "#/$defs/points_max" },
+        "incorrect_points": { "$ref": "#/$defs/points_penalty" },
+        "unanswered_points": { "$ref": "#/$defs/points_penalty" }
+      }
+    },
+    "scoring_short_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["accepted_answers", "normalisation", "unmatched_policy", "max_points", "incorrect_points", "unanswered_points"],
+      "properties": {
+        "accepted_answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1, "pattern": "\\S" },
+              "points": { "$ref": "#/$defs/points_max" }
+            }
+          }
+        },
+        "normalisation": {
+          "description": "NFC, trimming and whitespace collapse are always applied (ALG-QB-002); only case handling is configurable in this candidate.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["case_sensitive"],
+          "properties": { "case_sensitive": { "type": "boolean" } }
+        },
+        "unmatched_policy": { "enum": ["zero", "manual_review"] },
+        "max_points": { "$ref": "#/$defs/points_max" },
+        "incorrect_points": { "$ref": "#/$defs/points_penalty" },
+        "unanswered_points": { "$ref": "#/$defs/points_penalty" }
+      }
+    },
+    "scoring_essay": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "max_points", "unanswered_points", "rubric"],
+      "properties": {
+        "mode": { "const": "rubric" },
+        "max_points": { "$ref": "#/$defs/points_max" },
+        "unanswered_points": { "$ref": "#/$defs/points_penalty" },
+        "second_scorer_required": { "type": "boolean" },
+        "rubric": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rubric_id", "criteria"],
+          "properties": {
+            "rubric_id": { "type": "string", "minLength": 1 },
+            "criteria": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["criterion_id", "description", "max_points", "levels"],
+                "properties": {
+                  "criterion_id": { "$ref": "#/$defs/local_id" },
+                  "description": { "type": "string", "minLength": 1, "pattern": "\\S" },
+                  "max_points": { "$ref": "#/$defs/points_max" },
+                  "levels": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": ["level_id", "points", "descriptor"],
+                      "properties": {
+                        "level_id": { "$ref": "#/$defs/local_id" },
+                        "points": { "type": "number", "minimum": 0 },
+                        "descriptor": { "type": "string", "minLength": 1, "pattern": "\\S" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "source": {
+      "x-awqs-class": "staff-only",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "rights_status"],
+      "properties": {
+        "kind": { "enum": ["synthetic", "authored", "imported", "licensed_clone", "ai_draft"] },
+        "rights_status": { "enum": ["review_pending", "school_owned", "third_party_licensed", "rejected"] },
+        "license_ref": { "type": "string", "minLength": 1 },
+        "note": { "type": "string" },
+        "ai_provenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "x-awqs-class": "restricted-metadata",
+          "required": ["model_id", "model_version", "prompt_template_version", "generated_on", "output_digest"],
+          "properties": {
+            "model_id": { "type": "string", "minLength": 1 },
+            "model_version": { "type": "string", "minLength": 1 },
+            "prompt_template_version": { "type": "string", "minLength": 1 },
+            "generated_on": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+            "output_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "ai_draft" } }, "required": ["kind"] },
+          "then": { "required": ["ai_provenance"] }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "licensed_clone" } }, "required": ["kind"] },
+          "then": { "required": ["license_ref"] }
+        }
+      ]
+    }
+  }
+}

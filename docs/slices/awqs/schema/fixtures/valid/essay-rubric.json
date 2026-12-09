@@ -1,0 +1,90 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-bind-001",
+  "version": 1,
+  "type": "essay",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "Bahasa Indonesia",
+    "grade": 5,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-12"
+      }
+    ]
+  },
+  "cognitive_level": "C4",
+  "stem": {
+    "format": "plain",
+    "text": "Jelaskan dengan kalimatmu sendiri mengapa kita perlu menjaga kebersihan sekolah."
+  },
+  "scoring": {
+    "mode": "rubric",
+    "max_points": 5,
+    "unanswered_points": 0,
+    "second_scorer_required": false,
+    "rubric": {
+      "rubric_id": "rub-demo-001",
+      "criteria": [
+        {
+          "criterion_id": "isi",
+          "description": "Kelengkapan dan ketepatan alasan",
+          "max_points": 3,
+          "levels": [
+            {
+              "level_id": "l3",
+              "points": 3,
+              "descriptor": "Dua alasan atau lebih, tepat dan jelas"
+            },
+            {
+              "level_id": "l2",
+              "points": 2,
+              "descriptor": "Satu alasan tepat dan jelas"
+            },
+            {
+              "level_id": "l1",
+              "points": 1,
+              "descriptor": "Alasan ada tetapi kurang tepat"
+            },
+            {
+              "level_id": "l0",
+              "points": 0,
+              "descriptor": "Tidak ada alasan yang dapat dinilai"
+            }
+          ]
+        },
+        {
+          "criterion_id": "bahasa",
+          "description": "Kejelasan kalimat",
+          "max_points": 2,
+          "levels": [
+            {
+              "level_id": "b2",
+              "points": 2,
+              "descriptor": "Kalimat jelas dan runtut"
+            },
+            {
+              "level_id": "b1",
+              "points": 1,
+              "descriptor": "Sebagian kalimat sulit dipahami"
+            },
+            {
+              "level_id": "b0",
+              "points": 0,
+              "descriptor": "Kalimat tidak dapat dipahami"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}

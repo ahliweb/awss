@@ -1,0 +1,43 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-mat-003",
+  "version": 1,
+  "type": "true_false",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "practice",
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "Matematika",
+    "grade": 6,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-01"
+      }
+    ]
+  },
+  "cognitive_level": "C1",
+  "difficulty_estimate": "easy",
+  "stem": {
+    "format": "plain",
+    "text": "Bilangan 15 habis dibagi 5."
+  },
+  "labels": {
+    "true_text": "Benar",
+    "false_text": "Salah"
+  },
+  "scoring": {
+    "correct_value": true,
+    "max_points": 1,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "explanation": "15 dibagi 5 sama dengan 3 tanpa sisa.",
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}

@@ -1,0 +1,62 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-ipas-003",
+  "version": 1,
+  "type": "multiple_choice",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "practice",
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "IPAS",
+    "grade": 4,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-07"
+      }
+    ]
+  },
+  "cognitive_level": "C1",
+  "difficulty_estimate": "easy",
+  "stem": {
+    "format": "plain",
+    "text": "Pilih semua yang merupakan hewan menyusui."
+  },
+  "options": [
+    {
+      "id": "m1",
+      "text": "Kucing"
+    },
+    {
+      "id": "m2",
+      "text": "Ayam"
+    },
+    {
+      "id": "m3",
+      "text": "Sapi"
+    },
+    {
+      "id": "m4",
+      "text": "Bebek"
+    }
+  ],
+  "shuffle_options": true,
+  "scoring": {
+    "mode": "exact",
+    "correct_option_ids": [
+      "m1",
+      "m3"
+    ],
+    "max_points": 2,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "explanation": "Kucing dan sapi menyusui anaknya; ayam dan bebek bertelur.",
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}

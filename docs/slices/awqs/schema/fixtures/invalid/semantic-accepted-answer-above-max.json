@@ -1,0 +1,49 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-ipas-004",
+  "version": 1,
+  "type": "short_answer",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "practice",
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "IPAS",
+    "grade": 4,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-07"
+      }
+    ]
+  },
+  "cognitive_level": "C1",
+  "stem": {
+    "format": "plain",
+    "text": "Sebutkan nama ibu kota fiktif Negeri Contoh."
+  },
+  "scoring": {
+    "accepted_answers": [
+      {
+        "text": "Kota Contoh"
+      },
+      {
+        "text": "Kota Contoh Raya",
+        "points": 2
+      }
+    ],
+    "normalisation": {
+      "case_sensitive": false
+    },
+    "unmatched_policy": "manual_review",
+    "max_points": 1,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}

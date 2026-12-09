@@ -1,0 +1,69 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-ipas-002",
+  "version": 1,
+  "type": "single_choice",
+  "language": "id-ID",
+  "status": "in_review",
+  "eligible_purposes": [
+    "practice",
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "IPAS",
+    "grade": 4,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-07"
+      }
+    ]
+  },
+  "cognitive_level": "C1",
+  "difficulty_estimate": "medium",
+  "stem": {
+    "format": "plain",
+    "text": "Manakah yang merupakan hewan menyusui?"
+  },
+  "options": [
+    {
+      "id": "a1",
+      "text": "Kucing"
+    },
+    {
+      "id": "a2",
+      "text": "Ayam"
+    },
+    {
+      "id": "a3",
+      "text": "Ikan lele"
+    },
+    {
+      "id": "a4",
+      "text": "Tidak ada jawaban yang benar",
+      "anchored": true
+    }
+  ],
+  "shuffle_options": true,
+  "scoring": {
+    "correct_option_ids": [
+      "a1"
+    ],
+    "max_points": 1,
+    "incorrect_points": 0,
+    "unanswered_points": 0
+  },
+  "explanation": "Kucing menyusui anaknya; ayam dan ikan lele tidak.",
+  "source": {
+    "kind": "ai_draft",
+    "rights_status": "review_pending",
+    "note": "Draft hasil model, belum ditelaah manusia.",
+    "ai_provenance": {
+      "model_id": "model-contoh",
+      "model_version": "0.0-demo",
+      "prompt_template_version": "tpl-demo-1",
+      "generated_on": "2026-12-10",
+      "output_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": "0.1.0",
+  "item_id": "demo-bind-001",
+  "version": 1,
+  "type": "essay",
+  "language": "id-ID",
+  "status": "draft",
+  "eligible_purposes": [
+    "formative"
+  ],
+  "curriculum": {
+    "subject": "Bahasa Indonesia",
+    "grade": 5,
+    "refs": [
+      {
+        "profile_id": "DEMO-PROFILE-1",
+        "element_id": "DEMO-CP-12"
+      }
+    ]
+  },
+  "cognitive_level": "C4",
+  "stem": {
+    "format": "plain",
+    "text": "Jelaskan dengan kalimatmu sendiri mengapa kita perlu menjaga kebersihan sekolah."
+  },
+  "scoring": {
+    "mode": "rubric",
+    "max_points": 5,
+    "unanswered_points": 0,
+    "second_scorer_required": false
+  },
+  "source": {
+    "kind": "synthetic",
+    "rights_status": "review_pending"
+  }
+}
