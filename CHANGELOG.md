@@ -3,6 +3,7 @@
 Version: v0.3.1 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1
 
 ## Unreleased — proposed v0.3.1 (2026-12-10)
+- Add operational readiness plan (#11), v0.2.0 after independent review: BIA candidates, RPO/RTO and workload hypotheses with the gap to AWBMS PRD assumptions, no fictitious staging, offline without dual writer or fake payments, backup and restore drills, provider outages, observability, Gate 9 vs Gate 15 evidence table, exit plan candidate; nothing executed.
 - Add pondok, mosque, health and AI readiness map for groups I, J, M, N, O, P and U (#10), v0.2.0 after independent review: UKS non-clinical, zakat mandate per UU 23/2011 and MK 86/PUU-X/2012, single-redemption coupons, governed AI controls; no implementation issues.
 - Add school services and integration readiness map for groups C, E, F, G, H, K, L, Q, R, S and T (#9), v0.2.0 after independent review: payment attempt vs confirmation vs settlement, DOKU deferred, no stored value, BOSP rules read with applicability unverified, whistleblowing options; no implementation issues.
 - Add AWQS discovery PRD (53 candidate requirements, SOPs, process models) and UX prototype with usability-test plan for B06/C03 (#16), v0.2.0 after independent review; AWQS standard v0.2.1 (merged foundation wording, DEC-006, PAUD scope, licence). UXT NOT_RUN.
