@@ -3,6 +3,7 @@
 Version: v0.3.1 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1
 
 ## Unreleased — proposed v0.3.1 (2026-12-10)
+- Add school services and integration readiness map for groups C, E, F, G, H, K, L, Q, R, S and T (#9), v0.2.0 after independent review: payment attempt vs confirmation vs settlement, DOKU deferred, no stored value, BOSP rules read with applicability unverified, whistleblowing options; no implementation issues.
 - Add AWQS discovery PRD (53 candidate requirements, SOPs, process models) and UX prototype with usability-test plan for B06/C03 (#16), v0.2.0 after independent review; AWQS standard v0.2.1 (merged foundation wording, DEC-006, PAUD scope, licence). UXT NOT_RUN.
 - Add academic and master-data readiness map for groups A, B and D (#8), v0.2.0 after independent review: tenant/foundation delegation options, grade integrity and guardian access invariants, B06 mapped to AWQS, candidate slices; no implementation issues.
 - Add pilot I02 discovery PRD (54 candidate requirements, SOP/process models, research protocol) and threat model and privacy analysis (STRIDE, DPIA input) for #3, v0.2.0 after independent review; research NOT_RUN, approvals PENDING.
