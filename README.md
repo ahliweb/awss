@@ -11,6 +11,7 @@ Multi-school digital ecosystem specification and coordination for educational in
 - [Engineering roadmap](docs/ENGINEERING-ROADMAP.md): AWSES lifecycle, gate evidence, pilot and issue dependency graph.
 - [AWQS question bank standard](docs/AWQS-QUESTION-BANK-STANDARD.md): candidate canonical question-bank and CBT standard for B06/C03 (v0.2.0, #14); not an implementation authorization.
 - [Pilot I02 discovery and PRD](docs/slices/i02/I02-DISCOVERY-PRD.md) and [threat model and privacy analysis](docs/slices/i02/I02-THREAT-PRIVACY.md): candidate library circulation slice, steps 2–3 (#3); research, process-owner validation and approvals PENDING.
+- [Academic and master-data readiness](docs/readiness/ACADEMIC-MASTER-DATA-READINESS.md): groups A, B, D mapped to owners, sensitivity, AWBMS dependencies, slices and blockers (#8); candidate, process-owner review PENDING.
 - [Agent guide](AGENTS.md) and [Changelog](CHANGELOG.md).
 
 **Owner direction (2026-12-08): Rust-first backend using [AWBMS](https://github.com/ahliweb/awbms) as the sole target system of record; relevant AWCMS frontend templates only.** [Architecture decision](docs/ADR-0001-RUST-BACKEND.md) defines the boundary. AWCMS remains a behavioral/security reference, not AWSS runtime. AWBMS is still in specification; the school-domain placement direction is decided (ADR-0002, DEC-006), while AWBMS maintainer admission and frontend compatibility remain pending (#2). No fallback Bun business backend. Pilot I02 is a design-readiness assessment (#3–#7); no product code until Gate 9.
