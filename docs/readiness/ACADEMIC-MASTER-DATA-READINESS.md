@@ -1,5 +1,5 @@
 # AWSS — Academic and master data readiness map (groups A, B, D)
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #8 | Lifecycle step(s): 1–3
+Version: v0.2.1 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #8 | Lifecycle step(s): 1–3
 Document Changeset: RDY-A
 Evidence baseline: AWSS main e1d05d4 (read 2026-12-10); AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (read through the object database, 2026-12-10); AWQS standard v0.2.0 on AWSS main; issue #2 analysis (admission and frontend compatibility document, [ADR-0002](../ADR-0002-SCHOOL-DOMAIN-ADMISSION.md) and [DEC-006](../DECISIONS.md)) read on the #2 branch on 2026-12-10; the links assume the #2 PR is merged before this one. No other repository was read for this document.
 
@@ -36,17 +36,17 @@ IDs introduced here are namespaced: `VF-RDY-A-nn` (verified facts), `SLC-RDY-A-n
 
 ### 3.1 The question
 
-AWSS serves foundations that run several schools ("multi-unit"). A foundation and each school may be separate legal entities, separate personal-data controllers, or one controller with several units. The Blueprint requires that "school and legal entity scopes [are] explicit" and that there are "no cross-tenant enrollments". AWBMS gives the isolation unit as the tenant (VF-RDY-A-01, VF-RDY-A-04) and does not model any organisational hierarchy (VF-RDY-A-02). Delegation between a foundation and its schools therefore has no home in AWBMS today. This is a candidate analysis; the decision belongs to the repository owner and the AWBMS maintainers, with counsel on the controller question (`BLK-RDY-A-01`, extending `BLK-ADM-10`).
+AWSS serves foundations that run several schools ("multi-unit"). A foundation and each school may be separate legal entities, separate personal-data controllers, or one controller with several units. The Blueprint requires that "school and legal entity scopes [are] explicit" and that there are "no cross-tenant enrollments". AWBMS gives the isolation unit as the tenant (VF-RDY-A-01, VF-RDY-A-04) and does not model any organisational hierarchy (VF-RDY-A-02). Delegation between a foundation and its schools therefore has no home in AWBMS today. This is a candidate analysis; the decision belongs to the repository owner and the AWBMS maintainers, with counsel on the controller question (`BLK-RDY-A-01`, extending `BLK-ADM-10`). Decided on 2026-12-10: DEC-008.
 
-### 3.2 Options (CANDIDATE, none decided)
+### 3.2 Options (owner selected T-B on 2026-12-10, DEC-008; the table stays as the record)
 
 | Option | Description | Strengths | Weaknesses |
 | --- | --- | --- | --- |
 | T-A | The tenant is the data-controller boundary. A foundation that is one controller of all its schools is one tenant and its schools are scope units inside it; independent schools are separate tenants. Delegation is a scoped role grant inside a tenant, never across tenants. | Keeps `REQ-001` and the one-tenant-per-principal rule intact; one guardian with children in two schools of the same foundation has one identity; foundation reports need no cross-tenant read. | Needs a unit hierarchy AWBMS does not model (`BLK-ADM-10`) and a unit row-scope fence separate from the tenant fence; controller boundary unconfirmed; a tenant administrator or defect reaches every school; unsuitable for separate controllers. |
-| T-B | Every school is a tenant; the foundation is a tenant that holds only aggregates. | Uses the AWBMS model as it stands; strongest isolation between schools. | Two principals for a guardian with children in two schools; oversight needs a cross-tenant read (denied by VF-RDY-A-04) or aggregates each school tenant exports itself, with a consent and audit design; A05 transfers cross a tenant boundary. |
+| T-B | Every school is a tenant; the foundation is a tenant that holds only aggregates. | Uses the AWBMS model as it stands; strongest isolation between schools. | (Superseded for the guardian by DEC-012.) Two principals for a guardian with children in two schools; oversight needs a cross-tenant read (denied by VF-RDY-A-04) or aggregates each school tenant exports itself, with a consent and audit design; A05 transfers cross a tenant boundary. |
 | T-C | Schools are tenants and a new cross-tenant delegation grant lets a foundation role act in them. | Mirrors a governance pattern that some foundations may use (ASSUMPTION, not evidenced). | Contradicts ADR-0014 group A and the absence of `delegated_access_grants` (VF-RDY-A-03); creates the cross-tenant path the AWBMS threat model is built to deny. Not recommended unless AWBMS maintainers reopen ADR-0014. |
 
-CANDIDATE recommendation, not a decision, for the owner to consider: assess T-A first, because it needs no change to AWBMS identity rules, and confirm with counsel whether each pilot foundation is one controller. Consequence of T-A: a new admitted notion of "school unit within a tenant" with row-level scope, which is a data-model extension for the AWBMS maintainers. Consequence of T-B: simpler platform, harder academic flows. T-C is shown only for completeness.
+Owner decision (2026-12-10, [DEC-008](../DECISIONS.md)): the owner selected "Satu tenant per sekolah", which is option T-B; the earlier candidate recommendation was T-A. Remaining consequences: foundation oversight works only through aggregates that each school exports or publishes, which needs a consent and audit design (no cross-tenant read). The first draft consequence "two identities for a guardian with children in two schools" is superseded by [DEC-012](../DECISIONS.md) and [ADR-0003](../ADR-0003-SINGLE-GUARDIAN-IDENTITY.md): one federated guardian identity, tenant model unchanged. Statements that describe T-A are the superseded analysis, kept as the record. Earlier candidate recommendation (superseded): assess T-A first, because it needs no change to AWBMS identity rules, and confirm with counsel whether each pilot foundation is one controller. Consequence of T-A: a new admitted notion of "school unit within a tenant" with row-level scope, which is a data-model extension for the AWBMS maintainers. Consequence of T-B: simpler platform, harder academic flows. T-C is shown only for completeness.
 
 ### 3.3 Delegation rules that hold under any option (CANDIDATE)
 
@@ -83,7 +83,7 @@ flowchart TD
   R1 --> ST
   F -. "aggregates only by default" .-> S1
 ```
-The diagram shows the candidate T-A structure: one tenant per controller, units inside it, a guardian linked to a student record per child, and a foundation that sees aggregates unless a grant says otherwise.
+The diagram shows the superseded candidate T-A structure (DEC-008 selected T-B): one tenant per controller, units inside it, a guardian linked to a student record per child, and a foundation that sees aggregates unless a grant says otherwise.
 
 ## 4. Capability register
 
@@ -133,7 +133,7 @@ Conventions. Sensitivity classes: `public`, `internal`, `personal`, `sensitive-i
 
 | ID | Description | Process owner (role) | Sensitivity | Legal mandate needed |
 | --- | --- | --- | --- | --- |
-| D01 | Guardian account with several children, access verified and revocable per child | School administrator and academic officer — PENDING | personal, special-category (child) | UNVERIFIED: who counts as a guardian; custody and restriction orders; counsel needed |
+| D01 | Guardian account with several children (one federated identity across schools, DEC-012), access verified and revocable per child | School administrator and academic officer — PENDING | personal, special-category (child) | UNVERIFIED: who counts as a guardian; custody and restriction orders; counsel needed |
 | D02 | Permits and requests (leave, pick-up, documents) | Homeroom teacher, school administrator — PENDING | personal, sensitive-in-effect (pick-up authority is a safety control) | UNVERIFIED |
 | D03 | Communications and complaints | School administrator; complaints officer — PENDING | personal; special-category when a complaint concerns harm to a child | UNVERIFIED: complaint handling and child-protection duties |
 
@@ -183,7 +183,7 @@ Whether the review step (Submitted to Finalised) is mandatory and who the approv
 | INV-RDY-A-11 | Revoking one relation removes access to that child at once and leaves the guardian's other children unaffected; the revocation is audited. | D01 |
 | INV-RDY-A-12 | A restriction recorded by the school (for example a pick-up or contact restriction) overrides a relation and is never visible to the restricted person. | D01, D02 |
 
-Under tenant option T-B (section 3.2) a guardian with children in two schools holds two identities, so the multi-child behaviour would not span schools; this is a reason the tenant decision comes first. The revocation latency target is `(set by owner; not yet set)`; AWBMS `PD-07` sets 5 seconds for sessions and credentials and does not cover relations.
+Under the selected tenant option T-B (section 3.2, DEC-008) a guardian with children in two schools keeps one federated identity (DEC-012, ADR-0003), with one tenant-bound principal per school; the relation to each child stays per school and needs AWBMS `OQ-01`. The revocation latency target is `(set by owner; not yet set)`; AWBMS `PD-07` sets 5 seconds for sessions and credentials and does not cover relations.
 
 ### 5.4 National data systems — Dapodik and EMIS (XC-RDY-A-04)
 
@@ -211,7 +211,7 @@ The figure of 10,000 simultaneous students is a hypothesis, not a benchmark. It 
 | Detailed work | AWQS standard (#14, PR #15 merged at e1d05d4) and backlog: #16 discovery and UX, #17 schema and scoring, #18 format adapters, #19 CBT security and continuity, #20 psychometrics and AI, #21 independent Gate 9 handoff. This document does not repeat their content and does not wait for their Gate 9. |
 | Capability ownership | B06 is owned by AWQS in AWSS; C03 question bank by #9. The system of record for attempts, scores and exam forms would be an AWBMS module after admission, not AWSS and not a frontend. |
 | Dependencies from A/B/D | Participants and rombel from A03 and A04; guardian visibility from D01; grade release from B03 (below). |
-| Disposition | Deferred for slicing here; not in the first academic slices. First candidate for AWQS is practice and low-stakes use; summative CBT waits for the capacity decision (section 5.5). |
+| Disposition | Deferred for slicing here; not in the first academic slices. Owner decision DEC-009 (2026-12-10): the first AWQS slice is the question bank and formative practice only; summative CBT follows a workload profile and AWBMS Gate 9 (section 5.5). |
 | Earliest step | Lifecycle steps 1–3 are AWQS discovery work (#16, #19). |
 
 ### B03 and AWQS grade-release interface (CANDIDATE, for coordination)
@@ -231,7 +231,7 @@ VF-RDY-A-09 shows AWQS defines no interface yet. This is a coordination request 
 
 | ID | Slice | Capabilities | Value | Risk | Depends on | Lifecycle step now |
 | --- | --- | --- | --- | --- | --- | --- |
-| SLC-RDY-A-01 | School structure: units, academic year, term, calendar, rombel | A01, A04 | Foundation for every other slice; low personal-data content | Low data risk; tenant model risk (high) | Tenant decision (`BLK-RDY-A-01`) | 1–3 |
+| SLC-RDY-A-01 | School structure: units, academic year, term, calendar, rombel | A01, A04 | Foundation for every other slice; low personal-data content | Low data risk; tenant model risk (high) | Tenant decision (resolved by DEC-008; consequences in `BLK-RDY-A-01`) | 1–3 |
 | SLC-RDY-A-02 | Master identity and roster: student, guardian and staff records, enrolment in rombel | A03 | Single source of people; unblocks all academic flows | High: children's data | SLC-RDY-A-01; impact assessment | 1–3 |
 | SLC-RDY-A-03 | Guardian access: per-child relation, verification, revocation | D01 | Parent visibility; first persona beyond staff | High: safety and custody questions | SLC-RDY-A-02; native session decision | 1–3 |
 | SLC-RDY-A-04 | Attendance and journal | B02 | Daily, high-frequency use; good for early UX evidence | Medium: sensitive-in-effect, low-bandwidth use | SLC-RDY-A-01, -02 | 1–3 |
@@ -262,7 +262,7 @@ The diagram shows the proposed slice dependencies, with the AWQS track joined to
 
 | ID | Draft title | Scope in one line | Depends on |
 | --- | --- | --- | --- |
-| DSC-RDY-A-01 | docs: tenant and foundation delegation model for multi-unit schools | Decide T-A, T-B or T-C with counsel and AWBMS maintainers; unit hierarchy requirements. | #2, upstream admission issue |
+| DSC-RDY-A-01 | docs: tenant and foundation delegation model for multi-unit schools | Tenant model decided: DEC-008; identity: DEC-012. Remaining: counsel on controller boundary, AWBMS maintainers, foundation aggregates with consent and audit. | #2, upstream admission issue |
 | DSC-RDY-A-02 | docs: PRD, SOP and BPMN for school structure and calendar (A01, A04) | Process owners, rombel and calendar flows, configuration per education level. | DSC-RDY-A-01 |
 | DSC-RDY-A-03 | docs: PRD, SOP, threat and privacy analysis for master identity (A03) | Student, guardian, staff data minimisation, children's data basis, retention classes. | DSC-RDY-A-01 |
 | DSC-RDY-A-04 | docs: guardian relation verification SOP, threat model and UXT plan (D01) | Verification evidence, revocation, restrictions, custody questions, accessible UX. | DSC-RDY-A-03 |
@@ -290,7 +290,7 @@ Legacy AWCMS capability mapping only: `workflow`, `reporting`, `form_drafts` and
 
 | ID | Description | Evidence | Owner (role) | What unblocks it | Affected |
 | --- | --- | --- | --- | --- | --- |
-| BLK-RDY-A-01 | Tenant versus foundation delegation model undecided; controller boundary per foundation unconfirmed | VF-RDY-A-01, -02, -03; BLK-ADM-10 | Repository owner; AWBMS maintainers; counsel | Recorded decision (DSC-RDY-A-01) | SLC-01…10, #8, #9 |
+| BLK-RDY-A-01 | Tenant versus foundation delegation model undecided; controller boundary per foundation unconfirmed | VF-RDY-A-01, -02, -03; BLK-ADM-10 | Repository owner; AWBMS maintainers; counsel | RESOLVED by DEC-008 (T-B, 2026-12-10). Remaining: guardian identity per DEC-012 (one federated identity, AWBMS `OQ-01` pending); foundation oversight only via school-exported aggregates, needing a consent and audit design; controller boundary still to confirm with counsel | SLC-01…10, #8, #9 |
 | BLK-RDY-A-02 | No school process owner named for A, B or D; the role table of section 3.4 is unvalidated | No named owner in any source read | School process owner (PENDING) | Named owners and a first interview round | All slices |
 | BLK-RDY-A-03 | Children's-data impact assessment and legal basis not done; AWBMS privacy analysis not yet reviewed | VF-RDY-A-07; BLK-ADM-16 | AWBMS maintainers; privacy reviewer; counsel | Reviewed AWBMS analysis plus school delta | A03, B02, B03, D01 |
 | BLK-RDY-A-04 | Guardian definition and relation verification rules (custody, restrictions) unknown; no guardian link in AWBMS | VF-RDY-A-03; BLK-ADM-09 | School process owner; counsel; AWBMS maintainers | SOP validated by owner; identity extension admitted | D01, D02, B03 release |
@@ -301,7 +301,7 @@ Legacy AWCMS capability mapping only: `workflow`, `reporting`, `form_drafts` and
 | BLK-RDY-A-09 | Notification beyond email absent | BLK-ADM-05 | AWBMS maintainers | Admitted notification capability | D02, D03, release notices |
 | BLK-RDY-A-10 | Native-client session model and school staff admin surface undecided | BLK-ADM-08, -13 | AWBMS maintainers; frontend maintainers; repository owner | AWBMS and frontend decisions | D01 and all personas |
 | BLK-RDY-A-11 | B03 and AWQS grade-release interface not defined | VF-RDY-A-09 | AWQS authors (#17, #19); this map's reviewers | Jointly reviewed candidate (DSC-RDY-A-07) | B03, B06 |
-| BLK-RDY-A-12 | CBT capacity profile and deployment topology undecided; 10,000 is a hypothesis | VF-RDY-A-05, -06; BLK-ADM-11 | Repository owner; AWBMS maintainers | Owner decision and measured baseline | B06 |
+| BLK-RDY-A-12 | CBT capacity profile and deployment topology undecided; 10,000 is a hypothesis | VF-RDY-A-05, -06; BLK-ADM-11 | Repository owner; AWBMS maintainers | Scope settled by DEC-009 (practice first); summative needs a workload profile and measured baseline | B06 |
 | BLK-RDY-A-13 | No usability research with real teachers, administrators or guardians; every UXT is NOT_RUN | DEC-003 (candidate mode) | School process owner; research participants | Real sessions, anonymised evidence | All slices |
 | BLK-RDY-A-14 | Retention classes for academic records not set | BLK-ADM-16 | Counsel; school process owner | Recorded retention schedule (DSC-RDY-A-10) | A03, B02, B03, B05 |
 | BLK-RDY-A-15 | Report card rendering and private document delivery absent from AWBMS contract | BLK-ADM-15 | AWBMS maintainers | Admitted private-media capability | B05, D01 |
@@ -310,7 +310,7 @@ Legacy AWCMS capability mapping only: `workflow`, `reporting`, `form_drafts` and
 
 | ID | Clause | Status | How satisfied, with evidence, or why open |
 | --- | --- | --- | --- |
-| ACC-RDY-A-01 | Given multi-unit, then tenant and foundation delegation is explicit | Satisfied as a candidate analysis | Section 3 gives options T-A to T-C, delegation rules INV-RDY-A-01…-04 and an actor table; the decision is `BLK-RDY-A-01` (PENDING owner). |
+| ACC-RDY-A-01 | Given multi-unit, then tenant and foundation delegation is explicit | Satisfied as a candidate analysis | Section 3 gives options T-A to T-C, delegation rules INV-RDY-A-01…-04 and an actor table; the owner selected T-B on 2026-12-10 (DEC-008; `BLK-RDY-A-01` resolved with remaining consequences). |
 | ACC-RDY-A-02 | Given grades and CBT, then integrity and audit are stated and load targets are only hypotheses | Satisfied as a candidate analysis | Section 5.2 (INV-RDY-A-05…-08), section 5.5 and section 6 (INV-RDY-A-13…-16); no target is set (VF-RDY-A-05, -06). |
 | ACC-RDY-A-03 | No implementation issue before each slice's Gate 9 | Satisfied | Section 7.1 header; section 7.2 lists discovery issues only. Every slice Gate 9 is PENDING. |
 | ACC-RDY-A-04 | Scope A01–A06, B01–B06, D01–D03 mapped | Satisfied | Section 4, all 15 capabilities with owner, sensitivity, mandate, dependencies, control, disposition, step, blockers. |
@@ -333,9 +333,10 @@ Legacy AWCMS capability mapping only: `workflow`, `reporting`, `form_drafts` and
 - It does not claim that Dapodik or EMIS may or can be integrated, or that either offers an interface; they are unverified candidates.
 - It does not claim a capacity target; 10,000 concurrent CBT users is a hypothesis from a research note, not a benchmark, and the AWBMS PRD capacity figures are themselves assumptions.
 - It does not claim that real teachers, administrators, guardians or students were consulted; user testing is NOT_RUN and process owners are unnamed.
-- It does not decide the tenant model, the AWBMS admission, the licence, or the owner of staff admin screens.
+- It does not itself decide the tenant model (the owner selected T-B in DEC-008), the AWBMS admission, the licence, or the owner of staff admin screens.
 - It does not contain or imply any change to AWQS, to the Master Blueprint or to any AWBMS document.
 
 ## Changelog
+- v0.2.1 (2026-12-10): record owner decisions DEC-008…DEC-012; stale wording aligned (FD-09).
 - v0.2.0 (2026-12-10): independent review fixes F8-01…F8-08 (capacity ratio wording, even-handed T-A/T-B/T-C assessment, grade release as a separate record, Dapodik and EMIS attributions marked UNVERIFIED, Blueprint-extension note, AWQS regrade wording, BLK-ADM-12 on D01, DEC-006 and ADR-0002 linked).
 - v0.1.0 (2026-12-10): initial readiness map for issue #8, changeset RDY-A. Capability register for A01–A06, B01–B06, D01–D03; tenant and foundation delegation options; candidate invariants INV-RDY-A-01…16; slices SLC-RDY-A-01…10; draft discovery issues DSC-RDY-A-01…12; blockers BLK-RDY-A-01…15.

@@ -5,7 +5,8 @@ Multi-school digital ecosystem specification and coordination for educational in
 - [Rust-first architecture decision](docs/ADR-0001-RUST-BACKEND.md): selected backend, frontend candidates, compatibility and blockers.
 - [Master Blueprint](docs/MASTER-BLUEPRINT.md): 21 business groups / 94 capability IDs, architecture, reuse, risks and phases.
 - [Reference validation](docs/REFERENCE-VALIDATION.md): verified source metadata, limitations and conflict dispositions.
-- [Decision register](docs/DECISIONS.md): owner decisions DEC-001…DEC-007 with date, record and consequence.
+- [Decision register](docs/DECISIONS.md): owner decisions DEC-001…DEC-012 with date, record and consequence.
+- [ADR-0003 One guardian identity across schools](docs/ADR-0003-SINGLE-GUARDIAN-IDENTITY.md): owner decision 2026-12-10 (DEC-012): one federated login per guardian, one principal per school tenant; AWBMS realization pending (`OQ-01`, awbms#136) (#8).
 - [ADR-0002 School-domain placement](docs/ADR-0002-SCHOOL-DOMAIN-ADMISSION.md): owner decision 2026-12-10 (`ADM-OPT-1`, DEC-006): candidate internal AWBMS modules after AWBMS v1 Gate 9; AWBMS maintainer admission pending; not an implementation authorisation (#2).
 - [AWBMS admission and frontend compatibility](docs/admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md): evidence at the AWBMS pin, foundation mapping, frontend verdicts and the blocker register `BLK-ADM-nn` (v0.2.0, #2); [upstream issue text](docs/admission/UPSTREAM-ISSUE-DRAFT.md) for `ahliweb/awbms`.
 - [Engineering roadmap](docs/ENGINEERING-ROADMAP.md): AWSES lifecycle, gate evidence, pilot and issue dependency graph.
