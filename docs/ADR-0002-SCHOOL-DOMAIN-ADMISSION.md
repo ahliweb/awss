@@ -1,8 +1,8 @@
 # ADR-0002 — Placement and code ownership of the AWSS school domain
 
-Version: v0.2.0 | 2026-12-10 | Issue #2 | Lifecycle step: 1
+Version: v0.2.1 | 2026-12-10 | Issue #2 | Lifecycle step: 1
 
-Status: Accepted (owner decision 2026-12-10, DEC-006); AWBMS maintainer admission PENDING (upstream issue)
+Status: Accepted (owner decision 2026-12-10, DEC-006); AWBMS disposition recorded in AWBMS ADR-0022 — candidate path accepted; actual admission PENDING AWBMS v1 Gate 9 and the post-v1 PRD delta
 
 Document Changeset: ADM-01
 
@@ -77,7 +77,7 @@ On 2026-12-10 (Asia/Jakarta) the repository owner answered the standard decision
 **What it means.**
 
 1. It is AWSS's **placement direction**. It tells downstream AWSS issues (#3–#12, #14, #16–#21) which target to specify against: modules inside `ahliweb/awbms`, with AWBMS conventions (module declaration, tenant fence, one owning module per table, default deny).
-2. The **admission record belongs to the AWBMS maintainers**. Whether, when and how AWBMS opens a post-v1 admission track is theirs to decide through their own process. AWSS has asked for dispositions in one upstream issue (see [the draft](admission/UPSTREAM-ISSUE-DRAFT.md)); until the maintainers answer, the status of admission is `PENDING`.
+2. The **admission record belongs to the AWBMS maintainers**. Whether, when and how AWBMS opens a post-v1 admission track is theirs to decide through their own process. AWSS has asked for dispositions in one upstream issue (see [the draft](admission/UPSTREAM-ISSUE-DRAFT.md)); the maintainers have since answered (see "Subsequent AWBMS disposition" below), and the status of the admission itself stays `PENDING`.
 3. Delivery depends on AWBMS maintainer capacity, and children's data will enter AWBMS, which needs coverage by the AWBMS threat model and data-protection impact assessment (`BLK-ADM-16`). The owner accepted both consequences.
 
 **What it does not mean.**
@@ -126,8 +126,13 @@ AWBMS remains the sole target system of record. AWCMS remains a behavioural, sec
 
 Blockers and acceptance criteria for issue #2: see sections F and G of the evidence document.
 
+## Subsequent AWBMS disposition
+
+On 2026-12-10 the AWBMS repository owner accepted [AWBMS ADR-0022](https://github.com/ahliweb/awbms/blob/31457d01ec922442cafe1fe5ba07e9eb9fd20073/docs/adr/0022-school-domain-admission-path-and-adr-0021-open-items.md) (merge commit `31457d0`), and the maintainers recorded it on ahliweb/awbms#136, which was then closed. Decisions 1–3 of that ADR answer the three requests of this ADR: internal admission of school-domain modules is accepted as a candidate path, opened only after the v1 Gate 9 decision is recorded in ahliweb/awbms#124, through a post-v1 PRD delta and an ADR, with the modules owned by AWBMS maintainers; children's, health and safeguarding data need their own threat-model and data-protection impact assessment pass before any admission; the earliest milestone is the recorded v1 Gate 9 outcome and no later date or wave is named; the prerequisites `BLK-ADM-02`, `-04`…`-11` and `-15`…`-18` are candidates assessed one by one in the PRD delta, while `BLK-ADM-03`, `-14` and `-20` are tracking only (ahliweb/awbms#124, #101, #98). Nothing is admitted, created or scheduled, and AWBMS v1 does not change. The AWSS decision above (`ADM-OPT-1`, DEC-006) is unchanged. The recorded answer is on the [issue #2 comment](https://github.com/ahliweb/awss/issues/2#issuecomment-7567151606); the blocker rows are in the [compatibility document](admission/AWBMS-ADMISSION-FRONTEND-COMPATIBILITY.md).
+
 ## Changelog
 
+- v0.2.1 (2026-12-10): record AWBMS ADR-0022 disposition (ahliweb/awbms#136): status line, "Subsequent AWBMS disposition" section; the AWSS decision is unchanged.
 - v0.2.0 (2026-12-10), independent review fixes F2-01…F2-11: Gate 9 wording aligned with DEC-006; evidence baseline line and pointer to the blocker register and acceptance criteria added.
 - v0.2.0 (2026-12-10): owner decision recorded: `ADM-OPT-1` selected (DEC-006), upstream issue to be filed (DEC-007); Status, Deciders, Decision and Consequences sections rewritten; options, assessment and recommendation kept as the record; evidence document v0.2.0. No AWBMS admission, gate or implementation authorisation is claimed.
 - v0.1.0 (2026-12-09): proposed for issue #2, changeset `ADM-01`. Three options, eleven-criterion assessment, recommendation; decision pending.

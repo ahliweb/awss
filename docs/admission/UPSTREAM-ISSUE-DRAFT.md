@@ -1,6 +1,6 @@
 # Upstream issue for `ahliweb/awbms`
 
-Version: v0.2.1 | 2026-12-10 | Status: Filed 2026-12-10 as ahliweb/awbms#136; disposition request 4 added the same day (https://github.com/ahliweb/awbms/issues/136#issuecomment-7566434896) | Issue #2 | Lifecycle step: 1
+Version: v0.2.2 | 2026-12-10 | Status: Filed 2026-12-10 as ahliweb/awbms#136; disposition request 4 added the same day (https://github.com/ahliweb/awbms/issues/136#issuecomment-7566434896); closed 2026-12-10 (2026-12-09T21:53:38Z) with a maintainer disposition recorded in [AWBMS ADR-0022](https://github.com/ahliweb/awbms/blob/31457d01ec922442cafe1fe5ba07e9eb9fd20073/docs/adr/0022-school-domain-admission-path-and-adr-0021-open-items.md) (candidate path accepted; request 4 not addressed) | Issue #2 | Lifecycle step: 1
 
 Document Changeset: ADM-01
 
@@ -89,6 +89,7 @@ The AWSS blocker register is section F of the evidence document. `BLK-ADM-04`, `
 
 ## Changelog
 
+- v0.2.2 (2026-12-10): record AWBMS ADR-0022 disposition (ahliweb/awbms#136): status line, closure, and the disposition (decisions 1–3 only; request 4 and `OQ-01` not addressed). The issue text below is unchanged as filed.
 - v0.2.1 (2026-12-10): status updated to filed (awbms#136); request 4 (`OQ-01`) added; `BLK-ADM-10` question aligned with DEC-008 (FD-05).
 - v0.2.0 (2026-12-10), independent review fixes F2-01…F2-11: `BLK-ADM-18` evidence corrected; request 3 limited to rows that carry a question; closing criteria retitled "Suggested"; filing-after-merge note added.
 - v0.2.0 (2026-12-10): finalised for `ADM-OPT-1` after the owner decision (DEC-006) and the choice to file (DEC-007); title in the AWBMS tracker style; requested decision 1 reworded as a request for disposition of a candidate path; `BLK-FND-01` mapping added; `BLK-ADM-01` removed (resolved); options 2 and 3 edit notes removed. Not yet filed.
