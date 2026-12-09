@@ -1,6 +1,6 @@
 # ADR-0003 — One identity for a guardian across school tenants
 
-Version: v0.1.1 | 2026-12-10 | Status: Accepted as AWSS direction (requirement and mechanism, owner 2026-12-10, DEC-012); AWBMS realization PENDING (`OQ-01`, ahliweb/awbms#136) | Issue #8 | Lifecycle step: 1
+Version: v0.1.2 | 2026-12-10 | Status: Accepted as AWSS direction (requirement and mechanism, owner 2026-12-10, DEC-012); AWBMS realization PENDING (`OQ-01`, ahliweb/awbms#136) | Issue #8 | Lifecycle step: 1
 Document Changeset: ID-01
 IDs introduced here: `REQ-ID-001…007`, `TST-ID-001…007`, `BLK-ID-01…06`: AWSS guardian-identity requirements, unrelated to AWBMS `REQ-nnn`.
 Evidence baseline: AWSS main a185cbd; AWBMS 63c018a8b89f8a4cc883194cdf7d15bf2c1e2953 (read through the object database: ADR-0014, the ERD and data dictionary, the PRD), 2026-12-10.
@@ -60,12 +60,14 @@ These are CANDIDATES. For `REQ-ID-003`, AWBMS `REQ-006` states no relation cover
 ## Blockers
 | ID | Description | Owner | Unblocks when |
 | --- | --- | --- | --- |
-| `BLK-ID-01` | AWBMS `OQ-01` unanswered; identity realm not provided | AWBMS maintainers | Disposition on ahliweb/awbms#136 request 4 |
+| `BLK-ID-01` | AWBMS `OQ-01` unanswered; identity realm not provided (see the note below the table) | AWBMS maintainers | An explicit AWBMS answer to request 4 (`OQ-01`), or its assessment in the post-v1 PRD delta |
 | `BLK-ID-02` | Second factor and step-up for federated subjects, and revocation per tenant, not designed | AWBMS maintainers; security reviewer | Reviewed design |
 | `BLK-ID-03` | Native-client session model undefined (`BLK-ADM-08`) | AWBMS and Lynx maintainers | Native session decision |
 | `BLK-ID-04` | Students and staff across schools are outside DEC-012; open question | Repository owner | Owner decision |
 | `BLK-ID-05` | Privacy review of the guardian linkage across schools not done | Privacy reviewer; counsel | Reviewed assessment |
-| `BLK-ID-06` | Location and operator of the identity realm not decided (inside or outside AWBMS) | AWBMS maintainers | Disposition on ahliweb/awbms#136 request 4 |
+| `BLK-ID-06` | Location and operator of the identity realm not decided (inside or outside AWBMS) | AWBMS maintainers | An explicit AWBMS answer to request 4, or the post-v1 PRD delta |
+
+Note on `BLK-ID-01` (2026-12-10): [AWBMS ADR-0022](https://github.com/ahliweb/awbms/blob/31457d01ec922442cafe1fe5ba07e9eb9fd20073/docs/adr/0022-school-domain-admission-path-and-adr-0021-open-items.md) does not mention `OQ-01`, federated sign-in or request 4. It lists `BLK-ADM-09` (guardian identity) only as a candidate for later admission, assessed in the post-v1 PRD delta, and decides nothing about the identity realm. `OQ-01` therefore remains unanswered.
 
 ## What this document does not claim
 - It does not claim AWBMS will provide federated sign-in, or that any table, protocol or product is chosen.
@@ -80,4 +82,5 @@ These are CANDIDATES. For `REQ-ID-003`, AWBMS `REQ-006` states no relation cover
 
 ## Changelog
 - v0.1.0 (2026-12-10): initial ADR for DEC-012, changeset `ID-01`; `REQ-ID-001`…`005`, `BLK-ID-01`…`05`.
+- v0.1.2 (2026-12-10): record AWBMS ADR-0022 disposition (ahliweb/awbms#136): `BLK-ID-01` and `BLK-ID-06` updated; `OQ-01` remains unanswered.
 - v0.1.1 (2026-12-10): review fixes FD-01, FD-02, FD-06, FD-07, FD-08, FD-12: realm location caveat and `BLK-ID-06`, session item reworded as open question, `REQ-ID-006` and `007`, `REQ-ID-004` extension, shortened `REQ-ID-003`, fairer comparison cells, ID declaration, acceptance table.
