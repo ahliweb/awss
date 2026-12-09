@@ -1,8 +1,28 @@
 # AWSS contributor and agent guide
 
-Version v0.2.0 | 2026-12-08 | DRAFT pending review
-Read README, docs/ADR-0001-RUST-BACKEND.md, docs/MASTER-BLUEPRINT.md, docs/REFERENCE-VALIDATION.md and docs/ENGINEERING-ROADMAP.md first.
+Version: v0.3.0 | 2026-12-09 | Status: DRAFT, pending independent review | Issue #1 | Document Changeset: FND-03
+Read README, docs/ADR-0001-RUST-BACKEND.md, docs/MASTER-BLUEPRINT.md, docs/REFERENCE-VALIDATION.md, docs/ENGINEERING-ROADMAP.md and docs/DECISIONS.md first. IDs are namespaced: capability IDs `A01`…`U03`, references `REF-nn`, conflicts `CON-nn`, owner decisions `DEC-nnn`.
 
-Owner direction: Rust-first, AWBMS sole target business backend. Inspect current AWBMS AGENTS/README/Blueprint/PRD, ADRs, gates, tests, fixtures and HEAD. AWSS coordinates specifications until #2 establishes admitted code ownership. AWBMS v1 PD-22 restricts module admission to internal maintainers; do not expand v1 or invent extension paths. AWCMS reference only, not source/runtime dependency or fallback backend. Reuse verified AWBMS capabilities; classify missing capabilities as port/redesign/admit/defer, never assume current AWCMS modules exist in Rust. Relevant AWCMS frontend templates are Astro public/admitted USER admin, Lynx persona, and reviewed admin UI patterns; AWBMS compatibility and SYSTEM-admin ownership need explicit review. AWCMS-One UI reference only, no embedded backend. No direct DB from clients, no dual authoritative writes.
+## Architecture boundary
+Owner direction: Rust-first, AWBMS sole target business backend. Inspect current AWBMS AGENTS/README/Blueprint/PRD, ADRs, gates, tests, fixtures and HEAD. AWSS coordinates specifications until #2 establishes admitted code ownership. AWBMS v1 PD-22 restricts module admission to internal maintainers; do not expand v1 or invent extension paths. AWCMS is a reference only, not a source or runtime dependency or fallback backend. Reuse verified AWBMS capabilities; classify missing capabilities as port, redesign, admit or defer, and never assume current AWCMS modules exist in Rust. Foundations that AWBMS v1 excludes are BLOCKED (see the Master Blueprint). Relevant AWCMS frontend templates are Astro public/admitted USER admin, Lynx persona, and reviewed admin UI patterns; AWBMS compatibility and SYSTEM-admin ownership need explicit review. AWCMS-One is a UI reference only, with no embedded backend. No direct DB from clients, no dual authoritative writes.
 
-Follow AWBMS ADR-0004 and AWSES 18 steps with Gate 9/15. Both upstream and slice readiness are required as applicable; no product implementation tickets before applicable Gate 9. User research and design may proceed while backend blocked, not unapproved runtime. Do not assume AWCMS's Bun checks or staging profile applies to AWBMS; run full required AWBMS Rust/docs/DB gates and relevant frontend checks at actual HEAD. Contract-generated mock, consumer verification and negative RLS tests, release evidence. One issue/branch/PR, no subsequent direct main commits, no self approval. No secret, learner data, commercial/private source references, raw logs or unauthorized provider access. Synthetic fixtures only. Report blockers, no invented test results. See roadmap.
+## Lifecycle
+Follow AWBMS ADR-0004 and the AWSES 18 steps with Gate 9 and Gate 15. Both upstream and slice readiness are required as applicable; no product implementation tickets before the applicable Gate 9. Gate 9 here means the lifecycle Definition of Ready, not verification gate VG-09 (performance evidence). User research and design may proceed while the backend is blocked, but not unapproved runtime. Do not assume AWCMS's Bun checks or staging profile apply to AWBMS. See the roadmap.
+
+## Checks for AWSS documentation PRs
+Every AWSS documentation PR records the following evidence in its body:
+1. Read-back: re-read each changed file after the last edit.
+2. Link resolution: every relative link and anchor resolves; external links are fetched and read before they are cited, and unreachable ones are marked `UNVERIFIED`.
+3. ID coverage: the 94 capability IDs in 21 groups, the `REF-nn` and `CON-nn` registers and any other identifier registers are complete, unique and not renumbered.
+4. Version, date and changelog: the version, date and `## Changelog` entry of every changed document are updated.
+5. Public-safety scan: search the diff for secrets, personal data, private repository names, local paths, internal hostnames and addresses, and commercial terms.
+6. No claim of compliance, readiness or executed tests without a named source.
+
+AWBMS or frontend gates apply only to PRs in those repositories. Before release (Gate 15): contract-generated mock, consumer verification against the mock and the real backend, negative RLS tests and release evidence.
+
+## Working rules
+One issue, one branch, one PR. No direct commits to main after the initial bootstrap, no self-approval, and merges follow the decision register (DEC-002). No secrets, learner data, commercial or private source references, raw logs or unauthorized provider access. Fixtures and test data are synthetic. Usability sessions with real participants need consent (guardian consent for minors), and raw recordings and identities are never committed. Report blockers; never invent test results.
+
+## Changelog
+- v0.3.0 (2026-12-09): independent review fixes. Checks for AWSS documentation PRs added; Gate 9 distinguished from VG-09; unscoped AWBMS gate sentence and fragments replaced; BLOCKED foundations referenced; decision register added to the reading list; header and changeset added.
+- v0.2.0 (2026-12-08): initial contributor and agent guide, rebaselined to the AWBMS Rust-first direction.
