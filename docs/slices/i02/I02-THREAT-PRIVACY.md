@@ -1,10 +1,10 @@
 # I02 School Library Circulation and Membership: Threat Model and Privacy Analysis
 
-Version: v0.3.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 3
+Version: v0.4.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 3
 
 Document Changeset: I02-02
 
-Evidence baseline: AWSS main `e1d05d4` (includes merged PRs #13 and #15; read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-09); UU 27/2022 official PDF from the BPK legal database (read 2026-12-09); sibling document [I02-DISCOVERY-PRD.md](I02-DISCOVERY-PRD.md) at the same changeset date; for v0.3.0, AWSS main `5dfe337` (owner decisions `DEC-008` to `DEC-012`) and the findings `UXF-I02-01` to `12` of the step-4 UX document (a candidate on its own branch, not yet merged; read 2026-12-10). No security reviewer, privacy reviewer, lawyer or process owner has reviewed this document.
+Evidence baseline: AWSS main `e1d05d4` (includes merged PRs #13 and #15; read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-09); UU 27/2022 official PDF from the BPK legal database (read 2026-12-09); sibling document [I02-DISCOVERY-PRD.md](I02-DISCOVERY-PRD.md) at the same changeset date; for v0.3.0, AWSS main `5dfe337` (owner decisions `DEC-008` to `DEC-012`) and the findings `UXF-I02-01` to `12` of the step-4 UX document (a candidate on its own branch, not yet merged; read 2026-12-10); for v0.4.0, the step 5 to 7 data design [I02-DATA-ACCESS-ALGORITHMS.md](I02-DATA-ACCESS-ALGORITHMS.md) v0.2.0 (AWSS main `3d0067c`, PR #34; a candidate) and its independent review (read 2026-12-10), AWBMS `63c018a` re-read for audit retention by class and the subject-request roles (2026-12-10), and the AWBMS ADR-0022 disposition in [DECISIONS.md](../../DECISIONS.md) ("Upstream dispositions"). No security reviewer, privacy reviewer, lawyer or process owner has reviewed this document.
 
 ## 1. Purpose, scope, non-goals and relationships
 
@@ -124,7 +124,7 @@ Classification uses the five-level vocabulary of the AWBMS privacy analysis at `
 | DPI-I02-01 | Opaque member reference | Member | Identity source (group A) | Link loans to a member | Restricted-personal (specific if child) | Circulation stores the reference only, not name or class; the name is resolved for display from the identity source |
 | DPI-I02-02 | Member name, class, photo | Member | Identity source | Recognize the member at the desk | Restricted-personal (specific if child) | Not copied into circulation records; shown only for the task in progress and only during a staff session (`REQ-I02-062`); never in logs |
 | DPI-I02-03 | Membership status and category | Member | Admin or identity source | Eligibility and limits | Restricted-personal | Status and category only; no reason for suspension |
-| DPI-I02-04 | Copy code, title reference, status, condition | None | Catalogue (I01) | Identify the item | Internal | No personal data; shelf location allowed |
+| DPI-I02-04 | Copy code, title reference, current status, condition | None | Catalogue (I01) | Identify the item | Internal | No personal data in the copy record itself; shelf location allowed; the history of status changes is `DPI-I02-18`, which does carry a staff reference |
 | DPI-I02-05 | Active loan (member reference, copy, loan date, due date, staff reference) | Member, staff | Created by lending | Run circulation; find overdue | Restricted-personal (specific if child) | Exists only while the loan is active, then moves to history |
 | DPI-I02-06 | Loan history (closed loans) | Member | Active loans on closing | Settle disputes and loss follow-up; circulation counts | Restricted-personal (specific if child); sensitive in effect | Keep member-linked only for a short period, then keep counts without the member |
 | DPI-I02-07 | Refusal record (reason code, opaque references) | Member, staff | Refused request | Detect desk problems | Restricted-personal | Reason code and opaque reference; short retention |
@@ -133,11 +133,13 @@ Classification uses the five-level vocabulary of the AWBMS privacy analysis at `
 | DPI-I02-10 | Audit entries | Staff, member | Each operation | Traceability | Restricted-personal | Reference the loan, not the member (`OQP-I02-02`) |
 | DPI-I02-11 | Public availability projection | None | Derived | OPAC | Public | Title, availability, number of available copies; no dates, no member |
 | DPI-I02-12 | OPAC request records (client address, query) | Visitor | Edge, logs | Abuse control | Restricted-personal (an address can identify) | Short retention; query text not stored with an address |
-| DPI-I02-13 | Idempotency keys and request metadata | Staff | Client | Safe retry | Internal | Opaque keys, never containing member data; may stay on the desk device for a retry because they are not member data (`REQ-I02-045`, `050`); expire (AWBMS `REQ-039` uses 24 hours, `VERIFIED` at `63c018a`) |
+| DPI-I02-13 | Idempotency keys and request metadata | Staff | Client | Safe retry | Internal | Opaque keys, never containing member data; may stay on the desk device for a retry because they are not member data (`REQ-I02-045`, `050`); expire (AWBMS `REQ-039` uses 24 hours, `VERIFIED` at `63c018a`); retention `RET-I02-15`; a refused request leaves no key (PRD `REQ-I02-067`) |
 | DPI-I02-14 | Paper emergency logbook | Member | Staff note | Outage continuity | Restricted-personal (specific if child) | Copy code and member code only; locked storage; disposal after entry |
 | DPI-I02-15 | Data-subject request records | Requester | Intake | Evidence of handling | Restricted-personal | Minimal; separate retention |
 | DPI-I02-16 | Backups | All above | Backup job | Recovery | Same as source | Encrypted; erasure not reintroduced (AWBMS `REQ-044`, `VERIFIED` at `63c018a`) |
 | DPI-I02-17 | Lookup record (actor, time, key type; no key value) | Staff | Lookup without a card | Accountability for finding members | Restricted-personal | Never the key value or name (`REQ-I02-056`); retention `RET-I02-11` |
+| DPI-I02-18 | Copy status history (copy code, old and new status, reason code, time, acting staff reference, opaque loan reference) | Staff | Each copy status change | Trace lost, found and restored copies | Restricted-personal (a staff reference); no member data | Reason code only; no member reference and no free text; the opaque loan reference links indirectly to a member while the loan exists and goes when the loan's member reference is removed or the row is purged; retention `RET-I02-13` (G1) |
+| DPI-I02-19 | History-view record (staff reference, time, and a member reference only if the owner chooses it under `OQP-I02-08`) | Staff, member | Each view of a member's loan history | Detect browsing of children's history | Restricted-personal (specific if child, when a member reference is kept) | Only if `OQP-I02-08` option 3 is chosen; retention `RET-I02-14` aligned to `RET-I02-02` (G3) |
 
 ### 4.1 Why reading history of a minor is sensitive in effect
 
@@ -178,7 +180,7 @@ Whatever is chosen: the approval is `PENDING` (privacy or legal reviewer, proces
 
 ## 6. Retention candidates and data lifecycle
 
-Retention values are `(set by owner; not yet set)` throughout: the process owner and the privacy or legal reviewer decide, and `REQ-I02-040` blocks member-linked history until a school has set them. The rationale column states the principle that should size the period, not a number. AWBMS values at `63c018a` (audit 2 years, operational logs 30 days, idempotency keys 24 hours, from its PRD `PD-11` and `REQ-039`, "subject to legal review") are upstream platform defaults to be reconciled, not decisions for I02.
+AWBMS audit rows are append-only and are purged by retention class from their creation time, never per row (AWBMS ERD and data dictionary at `63c018a`, `RC-04`, `VERIFIED` 2026-12-10); I02 therefore cannot make one audit row expire earlier than the rest. Retention values are `(set by owner; not yet set)` throughout: the process owner and the privacy or legal reviewer decide, and `REQ-I02-040` blocks member-linked history until a school has set them. The rationale column states the principle that should size the period, not a number. AWBMS values at `63c018a` (audit 2 years, operational logs 30 days, idempotency keys 24 hours, from its PRD `PD-11` and `REQ-039`, "subject to legal review") are upstream platform defaults to be reconciled, not decisions for I02.
 
 | ID | Data class | Candidate period | Rationale | Trigger and disposal |
 | --- | --- | --- | --- | --- |
@@ -187,12 +189,16 @@ Retention values are `(set by owner; not yet set)` throughout: the process owner
 | RET-I02-03 | Circulation counts without member | `(set by owner; not yet set)` | Collection management; no personal data | Review at school-year end |
 | RET-I02-04 | Refusal record | `(set by owner; not yet set)` | Only long enough to detect desk problems | Delete |
 | RET-I02-05 | Override record | `(set by owner; not yet set)` | Accountability; may be longer than loan history | Delete; no member reference once RET-I02-02 ends |
-| RET-I02-06 | Audit entries | `(set by owner; not yet set)`; reconcile with the AWBMS platform audit period | Accountability; immutability within the period (`REQ-I02-031`) | Delete after period; entries must not identify a member after RET-I02-02 (`REQ-I02-044`) |
+| RET-I02-06 | Audit entries | `(set by owner; not yet set)`; reconcile with the AWBMS platform audit period | Accountability; immutability within the period (`REQ-I02-031`) | Delete after period; entries must not identify a member after RET-I02-02 (`REQ-I02-044`); AWBMS audit rows expire by class, not per row, so entries hold no member reference (`AUD-I02-03`, G9) |
 | RET-I02-07 | OPAC request records | `(set by owner; not yet set)` | Abuse control only | Delete or aggregate |
 | RET-I02-08 | Paper emergency logbook | `(set by owner; not yet set)` | Bridge to late entry | Destroy after the late entry is reviewed (`SOP-I02-05`) |
 | RET-I02-09 | Data-subject request records | `(set by owner; not yet set)` | Evidence of handling | Delete after closure period |
 | RET-I02-10 | Backups | `(set by owner; not yet set)` | Recovery | Expire; erasure ledger prevents return of erased data |
 | RET-I02-11 | Lookup records | `(set by owner; not yet set)` | Accountability for lookups; may follow the override record | Delete |
+| RET-I02-12 | Membership record (member reference, category, status; `DPI-I02-01`, `03`) | `(set by owner; not yet set)` | Needed while the person is a member and for return after the membership ends (`REQ-I02-018`); decide whether it ends with membership or with the last closed loan | End of period: remove the member reference and the category, keep nothing that identifies the member (G1) |
+| RET-I02-13 | Copy status history (`DPI-I02-18`) | `(set by owner; not yet set)` | Accountability for lost, found and restored copies; carries a staff reference, so not unlimited | Delete or remove the staff reference after the period (G1) |
+| RET-I02-14 | History-view record (`DPI-I02-19`; exists only under `OQP-I02-08` option 3) | `(set by owner; not yet set)`; aligned to `RET-I02-02` | A member reference in it must not outlive the closed loans it concerns | Remove the member reference with `RET-I02-02`; delete the record after its own period (G3) |
+| RET-I02-15 | Idempotency keys and stored outcomes (`DPI-I02-13`) | 24 hours (the AWBMS platform value; `PAR-I02-13` in the PRD) | Safe retry only | Expire; a refused request stores nothing (G2, G7) |
 
 A legal hold suspends disposal and is itself audited (AWBMS `REQ-042` at `63c018a`, `VERIFIED`; whether and when AWBMS admits the domain is `BLOCKED` on `BLK-I02-01`).
 
@@ -216,10 +222,12 @@ This is input to issue #5 (permission and row-level policy), not a matrix. Defau
 | ACC-I02-02 | Teacher as member | Own loans only | Own only (deferred) | No | No | No |
 | ACC-I02-03 | Student as member | Own loans only (deferred) | Own only (deferred) | No | No | No |
 | ACC-I02-04 | Guardian | None in the first slice | None in the first slice (`OQP-I02-03`) | No | No | No |
-| ACC-I02-05 | Admin sekolah | Counts and overdue list (openings recorded, `REQ-I02-061`) | Only if designated | Own school's configuration changes | Yes: policy and membership status | Only if designated; recorded (`REQ-I02-048`) |
+| ACC-I02-05 | Admin sekolah | Counts, overdue list (openings recorded, `REQ-I02-061`) and a member's active loans of the own school (`REQ-I02-065`; G8, CANDIDATE) | Only if designated | Own school's configuration changes | Yes: policy and membership status | None in the first slice; only the platform data-subject path unless the owner designates a role (`REQ-I02-048`, PRD `OQ-I02-16`) |
 | ACC-I02-06 | Auditor | No member names | No | Read, pseudonymous | No | No |
 | ACC-I02-07 | Platform operator | No by default | No by default | No by default | Platform only | No; time-limited recorded grant only (`REQ-I02-047`) |
 | ACC-I02-08 | Anonymous visitor | Projection only | No | No | No | No |
+
+**Copy status changes (G8, CANDIDATE).** The librarian may record a copy lost, found or restored (`REQ-I02-021`, `057`, `058`), each audited (`REQ-I02-029`). The #5 data design (I02-04) also gives these three operations to the school administrator, so that a school with one librarian still has a second holder; this document records that as a candidate and asks the owner in `OQP-I02-09` whether to keep it. The auditor and the teacher, student and guardian rows have none of them.
 
 Revocation: a staff member's access ends when their library role is revoked (`REQ-I02-046`), and membership suspension applies to requests after the change (`REQ-I02-014`).
 
@@ -244,14 +252,15 @@ Residual inference risk: a visitor who watches one title's availability change a
 | --- | --- | --- |
 | AUD-I02-01 | Record, in the same atomic outcome as the change: loan, return, copy status change (including recording a lost copy as found), override, library policy change | `REQ-I02-029` |
 | AUD-I02-02 | Each entry names school, acting staff reference, operation, target identifiers (loan or copy), outcome, reason code and a correlation identifier | `REQ-I02-029` |
-| AUD-I02-03 | Entries of accepted operations reference the loan, not the member, so that removing the member reference from the loan record also removes the link; refusal entries hold only a reason code and an opaque reference that expires under `RET-I02-04` (`OQP-I02-02`) | `REQ-I02-044` |
+| AUD-I02-03 | Entries of accepted operations reference the loan, not the member, so that removing the member reference from the loan record also removes the link (`OQP-I02-02`); refusal entries are covered by `AUD-I02-11` | `REQ-I02-044` |
 | AUD-I02-04 | Entries never hold names, free-text personal facts, tokens or secrets | `REQ-I02-041` |
 | AUD-I02-05 | Refused requests are recorded with a reason code and without the member's name | `REQ-I02-030` |
-| AUD-I02-06 | Each view of a member's loan history (closed loans) and each export is recorded | `REQ-I02-053`, `048` |
+| AUD-I02-06 | Each view of a member's loan history (closed loans) is recorded with actor and time, and each export is recorded; whether the view record also holds a member reference is open (`OQP-I02-08`) | `REQ-I02-053`, `048` |
 | AUD-I02-07 | Entries cannot be changed or deleted by any principal during retention; an attempt is itself recorded | `REQ-I02-031` |
 | AUD-I02-08 | Auditors read pseudonymously; reading the audit is itself recorded | `REQ-I02-054` |
 | AUD-I02-09 | Operator access to member-linked data is by time-limited grant, recorded | `REQ-I02-047` |
 | AUD-I02-10 | Each lookup without a card and each opening of the overdue list is recorded without key values or member names; the active-loan check inside a lending request is recorded as part of that request (`OQ-I02-10` in the PRD) | `REQ-I02-056`, `061`, `029`, `030` |
+| AUD-I02-11 | Refusal audit entries hold school, staff reference, operation and reason code, and no member reference, because AWBMS audit rows expire by class, not per row; member-linked refusal facts live only in the refusal record (`DPI-I02-07`, `RET-I02-04`) (G9) | `REQ-I02-030`, `044` |
 
 ## 10. Threat register
 
@@ -318,14 +327,16 @@ Rights under Arts. 6 to 11 are exercised by recorded application, electronic or 
 
 | Step | Action | Role |
 | --- | --- | --- |
-| DSR-I02-01 | Receive the application, record it and start the clock | School administrator |
-| DSR-I02-02 | Verify the requester: the member, or the guardian's relation to the child, without confirming that data exists | School administrator |
+| DSR-I02-01 | Receive the application at the school, record it and start the clock (organizational; the platform record is made by the privacy officer, AWBMS `RB-33`) | School administrator; privacy officer for the platform record |
+| DSR-I02-02 | Verify the requester: the member, or the guardian's relation to the child, without confirming that data exists (platform verification by the privacy officer, `RB-33`; the verifier does not execute, `SOD-04`) | School administrator (at the school); privacy officer (platform) |
 | DSR-I02-03 | Scope to one school; a person in two schools is two requests | School administrator |
 | DSR-I02-04 | Find every location: records, history, audit, projections, backups, paper logbook | Privacy officer or administrator |
 | DSR-I02-05 | Check legal holds and the exceptions of Art. 33 | Privacy officer |
-| DSR-I02-06 | Execute: export, correct, restrict or remove the member reference | Administrator with operator help |
+| DSR-I02-06 | Execute: export and erasure through the AWBMS privacy officer role (a platform role, not a school role; `SOD-04`); candidate: I02 tables not yet registered with the platform behaviour; correction and restriction by the administrator | Privacy officer; administrator with operator help |
 | DSR-I02-07 | Respond within the limit and notify (Art. 45 for deletion) | Administrator |
 | DSR-I02-08 | Record the handling without personal data in the record | Administrator |
+
+The export that satisfies a request for access or portability is therefore the platform data-subject export executed by the privacy officer role; the school has no export screen of its own in the first slice (G5, PRD `REQ-I02-048`, `OQ-I02-16`; AWBMS authorization matrix `RB-33`, `RB-34`, `TR-05` at `63c018a`, `VERIFIED` 2026-12-10).
 
 ## 12. Cross-school, insider and offline or kiosk risks
 
@@ -391,6 +402,8 @@ Not concluded. Art. 34(2)(b) lists processing of specific personal data as a hig
 | OQP-I02-05 | What age defines a child, and may an older student consent alone | 1. Counsel states the rule before any real data. 2. Treat all students as children. | Option 2 is simpler and conservative |
 | OQP-I02-06 | Who is controller and processor | 1. School as controller, foundation and operator as processors by written terms. 2. Foundation as controller. 3. Joint controllers. | Drives rights handling and notification duties |
 | OQP-I02-07 | Under `DEC-008` a person who staffs two schools has two identities and `DEC-012` covers guardians only: are staff accounts federated or separate (`UXF-I02-12`; PRD `OQ-I02-11`)? | 1. Federated single login per person, if the owner extends `DEC-012`. 2. Separate accounts per school with desk switching by signing out. 3. Separate accounts plus a written switching and revocation checklist. | Not decided here. Option 1 reduces forgotten credentials but needs an owner decision and an AWBMS capability; options 2 and 3 keep tenants isolated and leave two accounts to revoke (`THR-I02-035`) |
+| OQP-I02-08 | Recording each view of a member's history (`REQ-I02-053`) conflicts with audit unlinkability (`REQ-I02-044`): naming the member keeps the member identifiable; actor and time alone weakens detection (G3). Which record? | 1. Actor and time only, in the audit (weaker detection). 2. An opaque membership id in the audit (no per-row expiry, so it cannot be removed later). 3. An I02-owned history-view record with a membership reference, retention aligned to `RET-I02-02` (`DPI-I02-19`, `RET-I02-14`). | Not decided here. Option 1 adds no data; option 2 breaks `REQ-I02-044` for that entry; option 3 keeps both goals and adds a retained record |
+| OQP-I02-09 | Should the school administrator hold the copy lost, found and restore operations and a member's active-loan view, as the #5 data design role template has it (G8)? | 1. Yes, as a recorded candidate, so that a one-librarian school has a second holder (matches the data design). 2. Only the librarian, and the administrator on designation. 3. Not the administrator at all. | Not decided here. Option 1 serves small schools and widens who can touch copy status; option 3 leaves a one-librarian school without a second holder (`THR-I02-034`) |
 
 ## 15. Approvals needed
 
@@ -400,7 +413,7 @@ All approvals are `PENDING`. None has been requested through any channel by this
 | --- | --- | --- | --- |
 | APR-I02-01 | Process owner confirms purposes, retention scope and access model for the library | Process owner (school library head or principal) | PENDING |
 | APR-I02-02 | Lawful basis and the child consent route (`OQP-I02-01`, `OQP-I02-05`) | Privacy or legal reviewer, with the controller | PENDING |
-| APR-I02-03 | Retention periods per class (`RET-I02-01` to `11`) | Process owner and privacy or legal reviewer | PENDING |
+| APR-I02-03 | Retention periods per class (`RET-I02-01` to `15`) | Process owner and privacy or legal reviewer | PENDING |
 | APR-I02-04 | DPIA conclusion (section 13.4) and the DPO question (Art. 53) | Privacy or legal reviewer; DPO if appointed | PENDING |
 | APR-I02-05 | Threat model review and acceptance of residual risks | Security reviewer | PENDING |
 | APR-I02-06 | Controller and processor allocation (`OQP-I02-06`) | School or foundation leadership | PENDING |
@@ -410,7 +423,7 @@ All approvals are `PENDING`. None has been requested through any channel by this
 
 ## 16. Candidate requirement trace
 
-Requirements added by this changeset to the sibling PRD: `REQ-I02-044` (audit unlinkability), `045` (no member data on desk devices), `046` (staff revocation), `047` (operator access), `048` (export); added in v0.2.0 after independent review: `049` (status by text), `050` (safe retry), `051` (policy not configured), `052` (restore), `053` (view recording), `054` (audit reads); added in v0.3.0 from step-4 findings: `055` (lookup without a card), `056` (lookup record), `057` (restore a damaged copy), `058` (found copy), `059` (same-member confirmation), `060` (session ended), `061` (overdue-list openings), `062` (fields shown on a screen), `063` (accessibility level), `064` (OPAC messages), `065` (a member's active loans), `066` (screen cleared when the task ends). Existing requirements are traced from the threat register. Every threat has at least one requirement or an organizational control; the organizational controls (`THR-I02-002`, `010`, `016`, `021`, `035`) need the process owner and appear in the SOP.
+Requirements added by this changeset to the sibling PRD: `REQ-I02-044` (audit unlinkability), `045` (no member data on desk devices), `046` (staff revocation), `047` (operator access), `048` (export); added in v0.2.0 after independent review: `049` (status by text), `050` (safe retry), `051` (policy not configured), `052` (restore), `053` (view recording), `054` (audit reads); added in v0.3.0 from step-4 findings: `055` (lookup without a card), `056` (lookup record), `057` (restore a damaged copy), `058` (found copy), `059` (same-member confirmation), `060` (session ended), `061` (overdue-list openings), `062` (fields shown on a screen), `063` (accessibility level), `064` (OPAC messages), `065` (a member's active loans), `066` (screen cleared when the task ends); added in v0.4.0 from step-5 findings: `067` (a refused request is evaluated afresh), `068` (a repeated return after the key period), `069` (a status change that is not allowed). Existing requirements are traced from the threat register. Every threat has at least one requirement or an organizational control; the organizational controls (`THR-I02-002`, `010`, `016`, `021`, `035`) need the process owner and appear in the SOP.
 
 | Requirement | Threats | Test |
 | --- | --- | --- |
@@ -440,12 +453,14 @@ Requirements added by this changeset to the sibling PRD: `REQ-I02-044` (audit un
 | REQ-I02-061, 062, 066 | THR-I02-016 | TST-I02-061, 062, 066 |
 | REQ-I02-065 | THR-I02-017, 036 | TST-I02-065 |
 | REQ-I02-064 | THR-I02-026 | TST-I02-064 |
+| REQ-I02-067, 068 | THR-I02-013, 027 | TST-I02-067, 068 |
+| REQ-I02-069 | THR-I02-034 | TST-I02-069 |
 
 All tests are `NOT_RUN`.
 
 ## 17. Blocker register
 
-Blockers `BLK-I02-01` to `08`, `13` and `14` are defined in the sibling PRD and apply here, in particular `01` (placement), `02` (no process owner), `05` (retention), `07` (policy values) and `08` (connectivity). New blockers:
+Blockers `BLK-I02-01` to `08`, `13`, `14` and `15` (tenant time zone, G6) are defined in the sibling PRD and apply here, in particular `01` (placement), `02` (no process owner), `05` (retention), `07` (policy values) and `08` (connectivity). New blockers:
 
 | ID | Description | Evidence | Owner role | What unblocks it | Affects |
 | --- | --- | --- | --- | --- | --- |
@@ -473,14 +488,15 @@ Blockers `BLK-I02-01` to `08`, `13` and `14` are defined in the sibling PRD and 
 | DoD: human review per authority | `PENDING` | Section 15 |
 | DoD: no claim of unexecuted tests or approvals | Drafted; independent review `PENDING` | All `TST-` `NOT_RUN`; all approvals `PENDING` |
 | DoD: single issue, branch, PR, `Closes #<number>` | Not applicable here | Issue #3 must stay open (DEC-003) because human activities remain |
-| Dependency: issue #2 disposed | `BLOCKED` | `BLK-I02-01` |
+| Dependency: issue #2 disposed | `BLOCKED` | `BLK-I02-01`; upstream disposition recorded (ADR-0022, candidate path, G10), AWBMS admission still `PENDING` |
 | Findings of step 4 returned to this step | Drafted; review `PENDING` | Section 20; `APR-I02-09`; `OQP-I02-07` |
+| Findings of step 5 to 7 returned to this step | Drafted; review `PENDING` | Section 20.1; `OQP-I02-08`, `09`; `RET-I02-12` to `15` |
 
 ## 19. What this document does not claim
 
 It does not claim legal advice, a legal conclusion, compliance with UU 27/2022 or any other regulation, a completed or approved DPIA, an approved lawful basis, consent route or retention period, a reviewed or accepted threat model, any security or privacy certification, or that any control is implemented or tested. It does not claim that AWBMS admits the module or provides the platform capabilities named as inputs. It does not claim that the likelihood and impact ratings are anything but the author's assumptions. It authorizes no product code and does not pass any Gate 9 or Gate 15.
 
-## 20. Changes from step-4 findings
+## 20. Changes from step-4 and step-5 findings
 
 Version v0.3.0 answers the findings `UXF-I02-01` to `12` of the step-4 UX document ([I02-03](I02-UX-PROTOTYPE-UXT.md), section 9; the table restates each finding) so far as they touch threats and privacy. Every change is a `CANDIDATE`. No identifier was renumbered. The requirement-side changes are listed in section 17 of the sibling PRD.
 
@@ -497,8 +513,26 @@ Version v0.3.0 answers the findings `UXF-I02-01` to `12` of the step-4 UX docume
 | UXF-I02-11 | `THR-I02-026` traced to `REQ-I02-064` |
 | UXF-I02-12 | `OQP-I02-07` recorded as an open question, not decided; new `THR-I02-035`; mention added to the cross-school risks |
 
+### 20.1 Findings from the step 5 to 7 data design and its review (v0.4.0)
+
+Version v0.4.0 answers the findings G1 to G10 that the [#5 data design](I02-DATA-ACCESS-ALGORITHMS.md) (I02-04, section 8.1) and its independent review returned to steps 2 and 3. Mapping to its list: G1=`F5-R01`, G2=`F5-R02`, G3=`F5-R04`, G4=`F5-R05`, G5=`F5-R06`, G6=`F5-R07`, G7=`F5-R03`, G8=`F5-R10`, G9=`F5-R09`, G10=`F5-R08`; `F5-R11` belongs to the UX document. Every change is a `CANDIDATE`; no owner question is decided and no identifier was renumbered. The requirement-side changes are in section 17.1 of the sibling PRD.
+
+| Finding | Change in this document |
+| --- | --- |
+| G1 | New `RET-I02-12` (membership record) and `RET-I02-13` (copy status history); `DPI-I02-04` no longer says the whole copy trail has no personal data; new `DPI-I02-18` for the status history with its staff reference; `APR-I02-03` range extended |
+| G2 | `DPI-I02-13` and new `RET-I02-15` state that a refused request leaves no key and that outcomes are stored for successes only (PRD `REQ-I02-005`, `006`, `067`, `OQ-I02-14`) |
+| G3 | `OQP-I02-08` with the three options; new `DPI-I02-19` and `RET-I02-14` (exist only under option 3); `AUD-I02-06` reworded |
+| G4 | No change here beyond the trace of `REQ-I02-069` to `THR-I02-034`; the rule is in the PRD |
+| G5 | `ACC-I02-05` export cell, `DSR-I02-06` role and a sentence after the rights path table: the platform privacy officer executes the export; no school export screen in the first slice |
+| G6 | No change here; time zone is a PRD parameter (`PAR-I02-12`, `BLK-I02-15`) |
+| G7 | `RET-I02-15` and the trace of `REQ-I02-068` to `THR-I02-013` and `027` |
+| G8 | `ACC-I02-05` extended and a paragraph on copy status changes under the access table; `OQP-I02-09` asks the owner |
+| G9 | `AUD-I02-03` reworded and new `AUD-I02-11` (refusal audit entries hold no member reference; member-linked refusal facts live in the I02 refusal record); the AWBMS by-class audit expiry is stated in section 6 and in `RET-I02-06` |
+| G10 | The issue #2 row of the acceptance table updated to the AWBMS ADR-0022 disposition; `BLK-I02-01` is in the PRD |
+
 ## Changelog
 
+- v0.4.0 (2026-12-10): findings of step 5 to 7 returned to step 3 (G1 to G10): `DPI-I02-18`, `19`; `RET-I02-12` to `15`; `OQP-I02-08`, `09`; `ACC-I02-05` and `DSR-I02-06` reworded; paragraph on copy status changes; `AUD-I02-03` and `06` reworded, `AUD-I02-11` added; `DPI-I02-04` and `13` reworded; trace extended to `REQ-I02-067` to `069`; section 20 extended (20.1); after review: `DSR-I02-01`, `02`, `06` corrected to the privacy-officer path and `SOD-04`, `DPI-I02-18` lists the loan reference, `RET-I02-15` is the 24-hour platform value, F5-R mapping added.
 - v0.3.0 (2026-12-10): findings of step 4 returned to step 3 (`UXF-I02-01` to `12`): threats `THR-I02-033` to `036`; `DPI-I02-17`; `RET-I02-11`; `AUD-I02-10`; `OQP-I02-07`; `APR-I02-09`; traces of `THR-I02-002`, `013`, `016`, `026` and the requirement trace extended to `REQ-I02-055` to `066`; review fixes F3b-01 to 11 applied; access rows and audit rows distinguish loan history from active-loan views; section 20 added.
 - v0.2.0 (2026-12-10): independent review fixes F3-01…F3-26: current pins and `REF-nn`/`DEC-nnn` names; placement per DEC-006; legal wording softened and article citations corrected (Arts. 22, 32, 42); audit and refusal-record unlinkability; trace updates for `REQ-I02-049` to `054`; American spelling.
 - v0.1.0 (2026-12-09): First candidate threat model and privacy analysis for pilot I02 (Document Changeset `I02-02`): legal frame (verified articles and unverified items), data inventory `DPI-I02-01` to `16`, purposes `PUR-I02-01` to `06`, lawful basis candidates `LB-I02-01` to `04`, retention candidates `RET-I02-01` to `10`, access candidates `ACC-I02-01` to `08`, OPAC rules `OPR-I02-01` to `08`, audit requirements `AUD-I02-01` to `09`, threats `THR-I02-001` to `032`, DPIA risks `DPIA-I02-01` to `12`, rights path `DSR-I02-01` to `08`, questions `OQP-I02-01` to `06`, approvals `APR-I02-01` to `08` (all `PENDING`), blockers `BLK-I02-09` to `12`.
