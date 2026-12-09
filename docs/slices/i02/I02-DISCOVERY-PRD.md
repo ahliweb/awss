@@ -1,16 +1,16 @@
 # I02 School Library Circulation and Membership: Discovery Plan and PRD
 
-Version: v0.2.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 2
+Version: v0.3.0 | 2026-12-10 | Status: DRAFT — CANDIDATE, pre-UXT, not frozen, pending independent review | Issue #3 | Lifecycle step(s): 2
 
 Document Changeset: I02-01
 
-Evidence baseline: AWSS main `e1d05d4` (includes merged PRs #13 and #15; read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-09); UU 27/2022 official PDF from the BPK legal database (read 2026-12-09); UU 43/2007 BPK page metadata (read 2026-12-09). No interview, observation or survey has been performed.
+Evidence baseline: AWSS main `e1d05d4` (includes merged PRs #13 and #15; read 2026-12-10); AWBMS `63c018a8b89f8a4cc883194cdf7d15bf2c1e2953` (read through the local object database, 2026-12-09); UU 27/2022 official PDF from the BPK legal database (read 2026-12-09); UU 43/2007 BPK page metadata (read 2026-12-09); for v0.3.0, AWSS main `5dfe337` (owner decisions `DEC-008` to `DEC-012`) and the findings `UXF-I02-01` to `12` of the step-4 UX document (a candidate on its own branch, not yet merged; read 2026-12-10). No interview, observation or survey has been performed.
 
 ## 1. Purpose, scope, non-goals and relationships
 
 **Purpose.** This document is the discovery plan and product requirements document (PRD) for pilot slice I02 of AWSS: school library circulation and membership. Circulation means lending a physical library copy to a member and recording its return. The pilot is defined in the [master blueprint](../../MASTER-BLUEPRINT.md) as "one copy, one active loan; member eligibility and scope; reserve if applicable; transaction with constraint/lock; duplicate retry returns same result; return once, exception and audit; public OPAC no member identity". OPAC means online public access catalogue, the public search and availability view of the library catalogue.
 
-**What it contains.** Candidate personas and jobs-to-be-done (section 3), a decision on what the first slice includes and excludes (section 4), atomic requirements `REQ-I02-001` to `REQ-I02-054` with planned tests `TST-I02-001` to `TST-I02-054` (section 6), outcome metrics `MET-I02-01` to `MET-I02-10` (section 7), a user-research protocol with an interview guide (section 8), an As-Is and To-Be standard operating procedure (SOP, section 9), process models (section 10) and a process-owner validation section that is `PENDING` (section 11).
+**What it contains.** Candidate personas and jobs-to-be-done (section 3), a decision on what the first slice includes and excludes (section 4), atomic requirements `REQ-I02-001` to `REQ-I02-066` with planned tests `TST-I02-001` to `TST-I02-066` (section 6), outcome metrics `MET-I02-01` to `MET-I02-10` (section 7), a user-research protocol with an interview guide (section 8), an As-Is and To-Be standard operating procedure (SOP, section 9), process models (section 10) and a process-owner validation section that is `PENDING` (section 11). Section 17 records the changes made in v0.3.0 in answer to findings of the step-4 UX work.
 
 **Non-goals.** This document does not define screens (issue #4), tables or the data model (issue #5), access matrices or algorithms (issue #5), API contracts (issue #6) or the Gate 9 decision (issue #7). It authorizes no product code. Placement follows owner decision `DEC-006` in [DECISIONS.md](../../DECISIONS.md): the library module is a candidate INTERNAL AWBMS module, admitted only after AWBMS v1 Gate 9, and AWSS remains specification. The admission itself, the Gate 9 outcome and which platform capabilities can be reused remain `BLOCKED` on `BLK-I02-01`. Everything is written to be placement-neutral and refers to an "authoritative circulation service", which under [ADR-0001](../../ADR-0001-RUST-BACKEND.md) can only be the AWBMS backend once admitted.
 
@@ -67,6 +67,7 @@ The slice is deliberately small so the invariant (one copy, one active loan) and
 | Lend one physical copy to one eligible member | IN | Core job `JTBD-I02-01` and the pilot invariant |
 | Return a copy, including damaged and lost outcomes | IN | Completes the lifecycle; exceptions are where manual libraries fail |
 | Refusal cases with stable reasons | IN | Issue #4 needs refusal screens; messages are copy, not logic |
+| Find a member at the desk without a card; restore a damaged copy; record a found copy | CANDIDATE | Gaps found by step 4 (`UXF-I02-04`, `05`); see `REQ-I02-055` to `058`; lookup is CANDIDATE and depends on `OQ-I02-08` |
 | Membership eligibility (active, limit, overdue threshold) | IN | Named in the pilot definition; rules are policy parameters set by the school |
 | Overdue status and a school-scoped overdue list | IN | Derived status only; follow-up is done by a human |
 | Audit of accepted operations, overrides and refusals | IN | Pilot definition: "exception and audit" |
@@ -87,7 +88,7 @@ The slice is deliberately small so the invariant (one copy, one active loan) and
 
 ### 4.1 Policy parameters
 
-The school, not AWSS, decides these. The slice only needs them to exist. All values are `(set by owner; not yet set)` and are unknown until the process owner is consulted.
+The school, not AWSS, decides these (except `PAR-I02-10`, which the repository owner sets). The slice only needs them to exist. All values are `(set by owner; not yet set)` and are unknown until the process owner is consulted. For the coded lists (`PAR-I02-07`, `08`, `11`) the value is the list of codes with their Indonesian labels; no code is proposed here. `PAR-I02-10` names a level, not a list: WCAG 2.2 AA is written only as a candidate (`UNVERIFIED`: the standard was not fetched for this changeset).
 
 | ID | Parameter | Used by |
 | --- | --- | --- |
@@ -97,23 +98,33 @@ The school, not AWSS, decides these. The slice only needs them to exist. All val
 | PAR-I02-04 | Member categories (for example teacher, student by level) | `REQ-I02-004`, `REQ-I02-010` |
 | PAR-I02-05 | Copy statuses that count as lendable | `REQ-I02-008`, `REQ-I02-019` |
 | PAR-I02-06 | Which roles may see a member's loan history | `REQ-I02-037` |
+| PAR-I02-07 | Coded list of reasons for overriding a limit or overdue refusal | `REQ-I02-012` |
+| PAR-I02-08 | Coded list of reasons for a late entry | `REQ-I02-028` |
+| PAR-I02-09 | Lookup keys allowed for finding a member without a card (or none, if the school does not want lookup) | `REQ-I02-055` |
+| PAR-I02-10 | Accessibility level for staff and public screens. CANDIDATE target: WCAG 2.2 level AA, pending the owner and an accessibility reviewer; not decided | `REQ-I02-063` |
+| PAR-I02-11 | Coded list of reasons for making a copy lendable again after repair or for recording a found copy | `REQ-I02-057`, `REQ-I02-058` |
 
 ### 4.2 Refusal reasons (candidate copy)
 
-Stable codes and plain Indonesian messages with an English gloss. Wording is a candidate for issue #4 to test with users; it is not final copy.
+Stable codes and plain Indonesian messages with an English gloss. Wording is a candidate for issue #4 to test with users; it is not final copy. Every message names a next step (`UXF-I02-01`). `RSN-I02-11` is for an ended or expired staff session and is distinct from `RSN-I02-06` (`UXF-I02-07`, `REQ-I02-060`); a request after the staff member's role was revoked (`REQ-I02-046`) is refused `NOT_AUTHORIZED`, not `SESSION_ENDED`. `RSN-I02-12` to `14` are shown to anonymous visitors of the public OPAC, carry no member data and reveal nothing about another school (`UXF-I02-11`, `REQ-I02-064`). `RSN-I02-15` is given only when the active loan belongs to the member named in the request (`UXF-I02-06`, `REQ-I02-059`); for any other member the refusal stays `RSN-I02-01`. A desk lookup that finds nothing uses `RSN-I02-07`.
 
 | ID | Code | Indonesian message | English gloss |
 | --- | --- | --- | --- |
 | RSN-I02-01 | COPY_ON_LOAN | Buku ini sedang dipinjam. Silakan pilih eksemplar lain atau lihat ketersediaan di katalog. | This copy is on loan; choose another copy or check availability. |
 | RSN-I02-02 | COPY_NOT_LENDABLE | Eksemplar ini tidak dapat dipinjamkan saat ini. Periksa status eksemplar. | This copy cannot be lent now; check the copy status. |
 | RSN-I02-03 | MEMBER_INACTIVE | Keanggotaan tidak aktif. Hubungi admin sekolah. | Membership is not active; contact the school administrator. |
-| RSN-I02-04 | LIMIT_REACHED | Batas pinjaman tercapai. Minta anggota mengembalikan satu buku terlebih dahulu. | Loan limit reached; ask the member to return a book first. |
+| RSN-I02-04 | LIMIT_REACHED | Batas pinjaman tercapai. Minta anggota mengembalikan satu buku terlebih dahulu, atau pertimbangkan pengecualian dengan alasan. | Loan limit reached; ask the member to return a book first, or consider an exception with a reason. |
 | RSN-I02-05 | OVERDUE_BLOCK | Ada pinjaman terlambat. Minta anggota mengembalikannya, atau pertimbangkan pengecualian dengan alasan. | There are overdue loans; ask the member to return them, or consider an exception with a reason. |
-| RSN-I02-06 | NOT_AUTHORIZED | Anda tidak berwenang melakukan tindakan ini. | You are not authorized for this action. |
+| RSN-I02-06 | NOT_AUTHORIZED | Anda tidak berwenang melakukan tindakan ini. Hubungi admin sekolah bila Anda memerlukan wewenang. | You are not authorized for this action; contact the school administrator if you need authority. |
 | RSN-I02-07 | NOT_FOUND | Data tidak ditemukan. Periksa kode lalu coba lagi. | Not found; check the code and try again. (Also used for another school's records, so existence is not disclosed.) |
-| RSN-I02-08 | NO_ACTIVE_LOAN | Eksemplar ini tidak tercatat sedang dipinjam. | This copy is not recorded as on loan. |
+| RSN-I02-08 | NO_ACTIVE_LOAN | Eksemplar ini tidak tercatat sedang dipinjam. Periksa apakah salah pindai; bila pernah dinyatakan hilang, catat sebagai ditemukan. | This copy is not recorded as on loan; check for a mis-scan; if it was declared lost, record it as found. |
 | RSN-I02-09 | REQUEST_CONFLICT | Permintaan ini bentrok dengan permintaan sebelumnya. Mulai transaksi baru. | This request conflicts with an earlier one; start a new transaction. |
 | RSN-I02-10 | POLICY_MISSING | Aturan peminjaman sekolah belum diatur. Hubungi admin sekolah. | The school's loan rules are not configured; contact the administrator. |
+| RSN-I02-11 | SESSION_ENDED | Sesi Anda sudah berakhir. Masuk kembali, lalu periksa apakah permintaan terakhir sudah tercatat sebelum mengulang. | Your session has ended; sign in again, then check whether your last request was recorded before repeating it. |
+| RSN-I02-12 | OPAC_RATE_LIMITED | Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi. | Too many requests; wait a moment and try again. |
+| RSN-I02-13 | OPAC_NO_RESULT | Tidak ada judul yang cocok. Coba kata kunci lain atau tanyakan di meja perpustakaan. | No matching title; try other keywords or ask at the library desk. |
+| RSN-I02-14 | OPAC_UNAVAILABLE | Katalog belum dapat dibuka. Coba lagi nanti atau tanyakan di meja perpustakaan. | The catalogue cannot be opened now; try later or ask at the library desk. |
+| RSN-I02-15 | ALREADY_ON_LOAN_TO_MEMBER | Buku ini sudah tercatat dipinjam oleh anggota ini. Tidak ada pinjaman kedua yang dibuat; periksa tanggal kembali. | This copy is already recorded as on loan to this member; no second loan was made; check the due date. |
 
 ## 5. Assumptions that discovery must test
 
@@ -132,7 +143,7 @@ Rules applied: one requirement, one sentence, "The system SHALL ...", no embedde
 
 ### 6.1 Loan and the single-active-loan invariant
 
-Terms: an active loan is a loan that is not closed; an available copy is a copy that is lendable (PAR-I02-05) and has no active loan; a member is a person with a membership in one school.
+Terms: an active loan is a loan that is not closed; an available copy is a copy that is lendable (PAR-I02-05) and has no active loan; a member is a person with a membership in one school. Loan history means the closed loans linked to a member (`DPI-I02-06` in the sibling document); an active loan is not loan history (`UXF-I02-08`). The overdue list (`REQ-I02-023`, openings recorded under `REQ-I02-061`) and a member's active loans (`REQ-I02-065`, not recorded under the first option of `OQ-I02-10`) are active-loan views, not governed by `REQ-I02-037` or `REQ-I02-053`; the active-loan check inside a lending request is part of that request and is recorded through `REQ-I02-029` and `REQ-I02-030`. Whether this split is right is `OQ-I02-10`.
 
 | ID | Requirement | Persona / Job | Pri | Derived from |
 | --- | --- | --- | --- | --- |
@@ -152,11 +163,13 @@ Terms: an active loan is a loan that is not closed; an available copy is a copy 
 | REQ-I02-009 | The system SHALL lend only to a member whose membership is active on the day of the request. | PER-I02-05 / JTBD-I02-08 | Must | Pilot: member eligibility |
 | REQ-I02-010 | The system SHALL refuse a lending request that would exceed the member's category loan limit (PAR-I02-02). | PER-I02-05 / JTBD-I02-08 | Must | Policy parameter |
 | REQ-I02-011 | The system SHALL refuse a lending request when the member's overdue loans reach the configured threshold (PAR-I02-03), if a threshold is configured. | PER-I02-05 / JTBD-I02-03 | Should | Policy parameter; `OQ-I02-04` |
-| REQ-I02-012 | The system SHALL allow an authorized librarian to override a refusal under REQ-I02-010 or REQ-I02-011 only with a recorded reason code. | PER-I02-01 / JTBD-I02-01 | Should | Practical discretion; audit |
+| REQ-I02-012 | The system SHALL allow an authorized librarian to override a refusal under REQ-I02-010 or REQ-I02-011 only with a recorded reason code from the school's coded list (PAR-I02-07). | PER-I02-01 / JTBD-I02-01 | Should | Practical discretion; audit |
 | REQ-I02-013 | The system SHALL NOT allow any override of a refusal under REQ-I02-001, REQ-I02-002, REQ-I02-003, REQ-I02-008 or REQ-I02-009. | PER-I02-06 / JTBD-I02-09 | Must | Invariant protection |
 | REQ-I02-014 | The system SHALL apply a suspension or ending of membership to every lending request made after the change takes effect. | PER-I02-05 / JTBD-I02-08 | Must | Revocation (Gate 9 checklist) |
 | REQ-I02-051 | The system SHALL refuse a lending request when the loan period or loan limit for the member's category is not configured. | PER-I02-05 / JTBD-I02-08 | Must | `RSN-I02-10`; PAR-I02-01, 02 |
 | REQ-I02-046 | The system SHALL refuse the requests of a staff member after that staff member's library role is revoked, within a period `(set by owner; not yet set)`. | PER-I02-05 / JTBD-I02-08 | Must | Revocation (Gate 9 checklist); threat `THR-I02-001` |
+| REQ-I02-055 | The system SHALL let an authorized librarian find a member of the same school by a lookup key designated by the school (PAR-I02-09) when no card is presented. | PER-I02-01 / JTBD-I02-01 | Should | `THR-I02-002`; `UXF-I02-04`; `OQ-I02-08` |
+| REQ-I02-056 | The system SHALL record each member lookup made without a card with the actor, the time and the key type, and without the key value or the member's name. | PER-I02-06 / JTBD-I02-09 | Should | `THR-I02-017`, `THR-I02-033`; `UXF-I02-04` |
 
 ### 6.3 Return, damaged and lost
 
@@ -164,18 +177,21 @@ Terms: an active loan is a loan that is not closed; an available copy is a copy 
 | --- | --- | --- | --- | --- |
 | REQ-I02-015 | The system SHALL close the active loan of a copy exactly once when the copy is returned. | PER-I02-01 / JTBD-I02-02 | Must | Pilot: return once |
 | REQ-I02-016 | The system SHALL return the original outcome, and change nothing further, when a return request repeats for a loan that is already closed by that request. | PER-I02-01 / JTBD-I02-04 | Must | Pilot: duplicate retry |
-| REQ-I02-017 | The system SHALL refuse a return request for a copy that has no active loan. | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
+| REQ-I02-017 | The system SHALL refuse a return request for a copy that has no active loan, including a copy whose loan closed with a lost outcome (a found copy is handled under REQ-I02-058). | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
 | REQ-I02-018 | The system SHALL accept the return of a loan regardless of the member's current membership status. | PER-I02-01, 03 / JTBD-I02-02 | Must | `UA-I02-06` |
 | REQ-I02-019 | The system SHALL make a returned copy lendable again only when its recorded condition is lendable (PAR-I02-05). | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
-| REQ-I02-020 | The system SHALL let authorized staff record a returned copy as damaged, which makes it not lendable. | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
+| REQ-I02-020 | The system SHALL let authorized staff record a copy as damaged only at the return of that copy, which makes it not lendable. | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot; damage found at another time is `OQ-I02-13` |
 | REQ-I02-021 | The system SHALL let authorized staff record an unreturned copy as lost, closing its loan with a lost outcome and making the copy not lendable. | PER-I02-01 / JTBD-I02-02 | Must | Exceptions in the pilot |
+| REQ-I02-057 | The system SHALL let authorized staff, with a recorded reason code (PAR-I02-11), make a copy that is not lendable because of damage or because it was recorded as lost lendable again. | PER-I02-01 / JTBD-I02-02 | Must | SOP case D "until declared fit"; `UXF-I02-05` |
+| REQ-I02-058 | The system SHALL let authorized staff record a copy whose loan closed with a lost outcome as found, without reopening that loan and without making the copy lendable, and SHALL audit that recording. | PER-I02-01 / JTBD-I02-02 | Should | `UXF-I02-05`; `THR-I02-034` |
 
 ### 6.4 Overdue handling and scope limits
 
 | ID | Requirement | Persona / Job | Pri | Derived from |
 | --- | --- | --- | --- | --- |
 | REQ-I02-022 | The system SHALL treat a loan as overdue when its due date has passed and it is still active. | PER-I02-01 / JTBD-I02-03 | Must | Section 4 |
-| REQ-I02-023 | The system SHALL show authorized staff a list of overdue loans for their own school only. | PER-I02-01 / JTBD-I02-03 | Should | Section 4 |
+| REQ-I02-023 | The system SHALL show authorized staff a list of overdue loans for their own school only. | PER-I02-01 / JTBD-I02-03 | Should | Section 4; openings recorded under REQ-I02-061 |
+| REQ-I02-065 | The system SHALL show authorized staff of a member's school that member's active loans. | PER-I02-01 / JTBD-I02-01, 04 | Should | SOP case H; `UXF-I02-08`; `OQ-I02-10`; CANDIDATE |
 | REQ-I02-024 | The system SHALL NOT calculate, record or collect any fine, fee, deposit or payment amount. | PER-I02-04, 05 / JTBD-I02-07 | Must | Section 4 (no money handling) |
 | REQ-I02-025 | The system SHALL NOT use the circulation data of an individual member for discipline, grading, counselling, profiling or recommendations. | PER-I02-04 / JTBD-I02-07 | Must | Blueprint group K; purpose limitation |
 
@@ -185,9 +201,11 @@ Terms: an active loan is a loan that is not closed; an available copy is a copy 
 | --- | --- | --- | --- | --- |
 | REQ-I02-026 | The system SHALL report a loan or return as recorded only after its authoritative record has been durably stored. | PER-I02-01 / JTBD-I02-04 | Must | No dual writer (blueprint) |
 | REQ-I02-027 | The system SHALL tell the staff member when the outcome of a request is unknown. | PER-I02-01 / JTBD-I02-04 | Must | Pilot: duplicate retry |
-| REQ-I02-050 | The system SHALL allow a request whose outcome is unknown to be retried safely. | PER-I02-01 / JTBD-I02-04 | Must | Pilot: duplicate retry |
-| REQ-I02-028 | The system SHALL let authorized staff enter, as a marked late entry with the actual date and a reason, a loan or return that happened during an outage. | PER-I02-01 / JTBD-I02-04 | Could | Offline is resilience; `OQ-I02-05` |
-| REQ-I02-045 | The system SHALL NOT keep member names or member-linked loan data on a circulation desk device after the staff session ends. | PER-I02-04 / JTBD-I02-07 | Must | Sibling document, offline and kiosk risks |
+| REQ-I02-050 | The system SHALL allow a request whose outcome is unknown to be retried safely under the same idempotency key, which is an opaque value and not member data. | PER-I02-01 / JTBD-I02-04 | Must | Pilot: duplicate retry; `UXF-I02-06` |
+| REQ-I02-059 | The system SHALL, when a lending request is refused because the copy is on loan and the active loan belongs to the member named in that request, tell the staff member that the copy is already on loan to this member. | PER-I02-01 / JTBD-I02-04 | Should | `UXF-I02-06`; `RSN-I02-15`; CANDIDATE, applies only if `OQ-I02-09` option 1 is chosen |
+| REQ-I02-060 | The system SHALL refuse a request made after the staff session ended or expired with a session-ended reason (RSN-I02-11) that is distinct from NOT_AUTHORIZED. | PER-I02-01 / JTBD-I02-04 | Should | `REQ-I02-007`, `046` (a revoked role stays NOT_AUTHORIZED); `UXF-I02-07` |
+| REQ-I02-028 | The system SHALL let authorized staff enter, as a marked late entry with the actual date and a reason code from the school's coded list (PAR-I02-08), a loan or return that happened during an outage. | PER-I02-01 / JTBD-I02-04 | Could | Offline is resilience; `OQ-I02-05` |
+| REQ-I02-045 | The system SHALL NOT keep member names or member-linked loan data (an opaque request code is neither) on a circulation desk device after the staff session ends. | PER-I02-04 / JTBD-I02-07 | Must | Sibling document, offline and kiosk risks |
 
 ### 6.6 Audit and tenant isolation
 
@@ -197,6 +215,7 @@ Terms: an active loan is a loan that is not closed; an available copy is a copy 
 | REQ-I02-030 | The system SHALL record each refused lending or return request with its reason code and without the member's name. | PER-I02-06 / JTBD-I02-09 | Should | AWBMS `REQ-022` (analogy) |
 | REQ-I02-031 | The system SHALL NOT allow any principal to alter or delete an audit entry during its retention period. | PER-I02-06 / JTBD-I02-09 | Must | AWBMS `REQ-021` |
 | REQ-I02-054 | The system SHALL record each read of audit entries. | PER-I02-06 / JTBD-I02-09 | Should | Sibling document, `AUD-I02-08` |
+| REQ-I02-061 | The system SHALL record each opening of the overdue list, without the members listed. | PER-I02-06 / JTBD-I02-09 | Should | Sibling document, `AUD-I02-10`; `UXF-I02-08`; CANDIDATE, applies only if `OQ-I02-10` option 1 is chosen |
 | REQ-I02-044 | The system SHALL NOT make a member identifiable from any audit entry once the member reference has been removed from that member's loan records, nor keep a refusal record's member reference longer than the refusal-record retention period. | PER-I02-04, 06 / JTBD-I02-07, 09 | Must | Sibling document, `OQP-I02-02` |
 | REQ-I02-032 | The system SHALL prevent a principal of one school from reading or changing the circulation data of another school. | PER-I02-05, 06 / JTBD-I02-08 | Must | AWBMS `REQ-001` |
 
@@ -208,23 +227,27 @@ Terms: an active loan is a loan that is not closed; an available copy is a copy 
 | REQ-I02-034 | The system SHALL NOT include any member identifier, member name or per-member loan data in any OPAC response, cache entry or log. | PER-I02-07, 04 / JTBD-I02-05, 07, 10 | Must | Pilot: no member identity |
 | REQ-I02-035 | The system SHALL reflect a loan or return in OPAC availability within a period `(set by owner; not yet set)`. | PER-I02-03 / JTBD-I02-05 | Should | Usability hypothesis |
 | REQ-I02-036 | The system SHALL limit the rate of anonymous OPAC requests per client. | PER-I02-05 / JTBD-I02-08 | Should | Abuse control; see sibling document |
+| REQ-I02-064 | The system SHALL give an anonymous OPAC visitor a plain-language Indonesian message that names the next step when a request is rate limited, finds nothing or fails. | PER-I02-07, 03 / JTBD-I02-05, 10 | Should | `REQ-I02-036`; `RSN-I02-12` to `14`; `UXF-I02-11` |
 
 ### 6.8 Privacy, accessibility and low bandwidth
 
 | ID | Requirement | Persona / Job | Pri | Derived from |
 | --- | --- | --- | --- | --- |
-| REQ-I02-037 | The system SHALL show a member's loan history only to roles designated by the school (PAR-I02-06). | PER-I02-04, 05 / JTBD-I02-07 | Must | Privacy analysis, sibling document |
+| REQ-I02-037 | The system SHALL show a member's loan history (closed loans linked to the member, as defined in section 6.1) only to roles designated by the school (PAR-I02-06). | PER-I02-04, 05 / JTBD-I02-07 | Must | Privacy analysis, sibling document |
 | REQ-I02-038 | The system SHALL provide a member's circulation data and the recorded processing trail of that data to the verified data subject or guardian on a recorded request. | PER-I02-04 / JTBD-I02-07 | Must | UU 27/2022 rights; deadlines `UNVERIFIED` for this domain |
 | REQ-I02-039 | The system SHALL remove the member reference from loan records when the retention period set by the school ends, keeping only non-identifying circulation counts. | PER-I02-04 / JTBD-I02-07 | Must | Purpose limitation; AWBMS `REQ-041` |
 | REQ-I02-040 | The system SHALL, when a loan closes for a school that has no retention period configured, remove the member reference from that loan record. | PER-I02-04, 05 / JTBD-I02-07 | Must | Issue #5 acceptance (retention blocked); `OQ-I02-06` |
 | REQ-I02-041 | The system SHALL keep member names, member numbers and secrets out of every log, trace and metric. | PER-I02-04 / JTBD-I02-07 | Must | AWBMS `REQ-027` |
 | REQ-I02-047 | The system SHALL NOT let a platform operator read member-linked circulation data except under a time-limited, recorded grant. | PER-I02-04, 06 / JTBD-I02-07, 09 | Must | Sibling document, insider risk |
 | REQ-I02-048 | The system SHALL allow an export of member-linked circulation data only to roles designated by the school and SHALL record each export. | PER-I02-04, 06 / JTBD-I02-07, 09 | Must | Sibling document, access model |
-| REQ-I02-053 | The system SHALL record each view of a member's loan history. | PER-I02-04, 06 / JTBD-I02-07, 09 | Must | Sibling document, insider risk |
+| REQ-I02-053 | The system SHALL record each view of a member's loan history (as defined in section 6.1). | PER-I02-04, 06 / JTBD-I02-07, 09 | Must | Sibling document, insider risk |
 | REQ-I02-052 | The system SHALL NOT reintroduce a removed member reference when state is restored from backup. | PER-I02-04 / JTBD-I02-07 | Must | `THR-I02-025`; AWBMS `REQ-044` |
 | REQ-I02-042 | The system SHALL allow a lend or return to complete on a connection no faster than a bandwidth `(set by owner; not yet set)`. | PER-I02-01 / JTBD-I02-04 | Should | Issue #4 scope (low-bandwidth review); AWQS standard |
-| REQ-I02-043 | The system SHALL let a lend or return be completed with a scanner or keyboard alone. | PER-I02-01 / JTBD-I02-01 | Should | Accessibility profile (issue #3 NFR) |
-| REQ-I02-049 | The system SHALL convey every status by text as well as color. | PER-I02-01 / JTBD-I02-01 | Should | Accessibility profile (issue #3 NFR) |
+| REQ-I02-043 | The system SHALL let a lend or return be completed with a scanner or keyboard alone. | PER-I02-01 / JTBD-I02-01 | Should | Accessibility level PAR-I02-10 (issue #3 NFR; `UXF-I02-10`) |
+| REQ-I02-049 | The system SHALL convey every status by text as well as color. | PER-I02-01 / JTBD-I02-01 | Should | Accessibility level PAR-I02-10 (issue #3 NFR; `UXF-I02-10`) |
+| REQ-I02-062 | The system SHALL show, on a lend or return screen, only the member fields that the screen specification of issue #4 lists as needed for that task, and no list of the member's other loans. | PER-I02-01, 03, 04 / JTBD-I02-07 | Should | Sibling document, `THR-I02-016`; `UXF-I02-09` |
+| REQ-I02-066 | The system SHALL remove a member's data from a circulation screen when the task that displayed it ends. | PER-I02-01, 03, 04 / JTBD-I02-07 | Should | Sibling document, `THR-I02-016`; `UXF-I02-09`; SOP-I02-02 step 7 |
+| REQ-I02-063 | The system SHALL meet, on every staff and public screen of this slice, the accessibility level designated by the owner (PAR-I02-10). | PER-I02-01, 03, 07 / JTBD-I02-01, 05 | Should | Issue #3 NFR "sesuai profil"; `UXF-I02-10`; level not yet set |
 
 ### 6.9 Scenarios and planned tests
 
@@ -243,7 +266,7 @@ Every scenario is synthetic. Names such as "Siswa Contoh A", "Eksemplar E-001" a
 | TST-I02-009 | 009 | Given Siswa Contoh A's membership ended yesterday, when a loan is requested, then it is refused MEMBER_INACTIVE. | I |
 | TST-I02-010 | 010 | Given a limit of N and N active loans, when another loan is requested, then it is refused LIMIT_REACHED. | I |
 | TST-I02-011 | 011 | Given a threshold of N and N overdue loans, when a loan is requested, then it is refused OVERDUE_BLOCK; with no threshold configured it is not refused for this reason. | I |
-| TST-I02-012 | 012 | Given an OVERDUE_BLOCK refusal, when an authorized librarian overrides with a reason, then the loan is recorded and the override and reason are audited. | I |
+| TST-I02-012 | 012 | Given an OVERDUE_BLOCK refusal, when an authorized librarian overrides with a reason code from the configured list, then the loan is recorded and the override and reason are audited. | I |
 | TST-I02-013 | 013 | Given E-001 is on loan, when a librarian tries to override COPY_ON_LOAN or MEMBER_INACTIVE, then the override is refused and no loan is created. | S |
 | TST-I02-014 | 014 | Given a membership is suspended at time T, when a loan is requested after T, then it is refused MEMBER_INACTIVE; a request before T is unaffected. | I |
 | TST-I02-015 | 015 | Given E-001 has an active loan, when it is returned, then the loan is closed once and E-001 becomes lendable if its condition is lendable. | I |
@@ -251,15 +274,16 @@ Every scenario is synthetic. Names such as "Siswa Contoh A", "Eksemplar E-001" a
 | TST-I02-017 | 017 | Given E-004 has no active loan, when a return is requested, then it is refused NO_ACTIVE_LOAN. | I |
 | TST-I02-018 | 018 | Given the borrower's membership is suspended, when the copy is returned, then the return is accepted. | I |
 | TST-I02-019 | 019 | Given a copy returned with condition damaged, when a loan is requested, then it is refused; with condition lendable it is accepted. | I |
-| TST-I02-020 | 020 | Given an active loan, when staff record the return as damaged, then the loan is closed and the copy is not lendable. | I |
+| TST-I02-020 | 020 | Given an active loan, when staff record the return as damaged, then the loan is closed and the copy is not lendable; a request to record a copy as damaged outside a return is refused. | I |
 | TST-I02-021 | 021 | Given an active loan, when staff record the copy as lost, then the loan closes with a lost outcome, the copy is not lendable and no amount is recorded. | I |
 | TST-I02-022 | 022 | Given a loan due on day D, when the date is D plus 1 and it is still active, then it is overdue; on D it is not. | I |
 | TST-I02-023 | 023 | Given overdue loans in two schools, when staff of one school open the overdue list, then only that school's loans appear. | S |
+| TST-I02-065 | 065 | Given Siswa Contoh A holds E-001 at SD Contoh Satu, when authorized staff of SD Contoh Satu ask for the member's active loans, then E-001 is listed; staff of SD Contoh Dua get NOT_FOUND; a principal without permission is refused NOT_AUTHORIZED. | S |
 | TST-I02-024 | 024 | Given any loan, return, lost or damaged operation, when its data and interfaces are inspected, then no amount field or payment action exists. | I |
 | TST-I02-025 | 025 | Given circulation data exists, when the interfaces and exports are inspected, then none feeds discipline, grading, counselling, profiling or recommendation functions. | S |
 | TST-I02-026 | 026 | Given a failure injected before durable storage, when the request completes, then the staff member is not told the loan was recorded and no loan exists. | P |
 | TST-I02-027 | 027 | Given the connection drops after a request is sent and no answer arrives, when the screen is read, then it says the outcome is unknown and does not say the loan was recorded. | P |
-| TST-I02-028 | 028 | Given an outage on day D, when a late entry for a loan on day D is made, then it is marked as late with date and reason, and the invariant of REQ-I02-001 still applies. | I |
+| TST-I02-028 | 028 | Given an outage on day D, when a late entry for a loan on day D is made, then it is marked as late with date and a reason code from the configured list, and the invariant of REQ-I02-001 still applies. | I |
 | TST-I02-029 | 029 | Given a failure injected after the audit write, when the operation fails, then neither the loan nor its audit entry exists; on success both exist. | P |
 | TST-I02-030 | 030 | Given a refused loan, when the audit is read, then it shows the reason code and an opaque reference and no member name. | I |
 | TST-I02-031 | 031 | Given an audit entry, when any principal tries to change or delete it, then the attempt fails and is itself audited. | S |
@@ -276,7 +300,7 @@ Every scenario is synthetic. Names such as "Siswa Contoh A", "Eksemplar E-001" a
 | TST-I02-042 | 042 | Given a throttled connection at the owner-set bandwidth, when staff lend and return, then both complete. | E |
 | TST-I02-043 | 043 | Given a keyboard or scanner only, when staff lend and return, then no pointer is needed. | U |
 | TST-I02-044 | 044 | Given loans whose member reference was removed at retention end, and refusal records past their retention period, when audit entries and all stored records are searched for a link to the member, then none is found. | S |
-| TST-I02-045 | 045 | Given a staff session that has ended, when the desk device storage is inspected, then no member name or member-linked loan data remains. | S |
+| TST-I02-045 | 045 | Given a staff session that has ended, when the desk device storage is inspected, then no member name or member-linked loan data remains (an opaque request code may remain). | S |
 | TST-I02-046 | 046 | Given a librarian whose role is revoked at time T, when the librarian submits a request after the owner-set period, then it is refused NOT_AUTHORIZED. | S |
 | TST-I02-047 | 047 | Given a platform operator without a grant, when it requests member-linked loan data, then it is denied; with a time-limited grant it is allowed, recorded and expires. | S |
 | TST-I02-048 | 048 | Given a role not designated for export, when it requests an export, then it is denied; a designated role is allowed and the export is recorded. | S |
@@ -286,6 +310,17 @@ Every scenario is synthetic. Names such as "Siswa Contoh A", "Eksemplar E-001" a
 | TST-I02-052 | 052 | Given an erasure of a member reference at time T, when state is restored from a backup made before T, then the member reference is not present after the restore. | S |
 | TST-I02-053 | 053 | Given a designated role views a member's history, when the audit is read, then the view is recorded with actor and time. | S |
 | TST-I02-054 | 054 | Given an auditor reads audit entries, when the audit is read by a second auditor, then the first read is recorded. | S |
+| TST-I02-055 | 055 | Given Siswa Contoh A shows no card and a lookup key is designated, when an authorized librarian searches by that key, then only a matching member of the same school is offered; a key that is not designated, or a member of another school, gives NOT_FOUND. | S |
+| TST-I02-056 | 056 | Given a lookup without a card, when the audit is read, then it shows actor, time and key type and neither the key value nor a member name. | S |
+| TST-I02-057 | 057 | Given E-003 is damaged, when authorized staff make it lendable again with a reason code, then it is lendable and audited; without permission: NOT_AUTHORIZED. Given E-005 was recorded as found after a lost outcome, when authorized staff make it lendable with a reason code, then it is lendable. | I |
+| TST-I02-058 | 058 | Given the loan of E-005 closed as lost, when authorized staff record it as found, then the closed loan is not reopened, no loan exists, E-005 is not lendable until restored under REQ-I02-057, and a return request is still refused NO_ACTIVE_LOAN. | I |
+| TST-I02-059 | 059 | Given Siswa Contoh A holds E-001 and the request code was lost, when a new lending request for E-001 names Siswa Contoh A, then staff are told it is already on loan to this member and no second loan exists; for Siswa Contoh B the refusal is COPY_ON_LOAN, saying nothing about the holder. | I |
+| TST-I02-060 | 060 | Given a staff session that ended, when a request is submitted, then it is refused with the session-ended message, not NOT_AUTHORIZED, and nothing is created; given a revoked role, the refusal is NOT_AUTHORIZED. | I |
+| TST-I02-061 | 061 | Given authorized staff open the overdue list, when the audit is read, then the opening is recorded with actor and time and no member is named. | S |
+| TST-I02-062 | 062 | Given a lend task in progress, when the screen is inspected, then only the member fields listed for that task are shown and no list of the member's other loans. | U |
+| TST-I02-066 | 066 | Given a lend task that has ended, when the screen is inspected, then no member name or member data remains on it. | U |
+| TST-I02-063 | 063 | Given an owner-designated accessibility level, when each staff and public screen is reviewed against it, then every criterion is met or the failure is recorded. | U |
+| TST-I02-064 | 064 | Given an OPAC request that is rate limited, one that finds nothing and one that fails, when each is shown, then each carries its message with a next step and no member data or internal detail. | E |
 
 ## 7. Outcome baseline metrics
 
@@ -374,6 +409,9 @@ Opening script (Pembuka): "Terima kasih bersedia berbicara. Kami mempelajari car
 | Q-I02-21 | Apa yang paling menyita waktu atau paling sering salah? | What takes most time or goes wrong most often? |
 | Q-I02-22 | Siapa yang berwenang menyetujui aturan perpustakaan di sekolah ini? | Who has authority to approve library rules in this school? |
 | Q-I02-23 | Hal apa yang tidak boleh dilakukan sistem otomatis? | What must an automated system never do? |
+| Q-I02-24 | Apa saja alasan yang dipakai untuk pengecualian pinjaman dan untuk catatan susulan? | Which reasons are used for loan exceptions and late entries? |
+| Q-I02-25 | Bagaimana anggota dikenali di meja bila kartu tidak dibawa, dan siapa yang memeriksa? | How is a member recognized at the desk without a card, and who checks? |
+| Q-I02-26 | Bagaimana buku rusak dinyatakan layak lagi, dan apa yang dilakukan bila buku hilang ditemukan? | How is a damaged book declared fit again, and what is done when a lost book is found? |
 
 Observation checklist (Daftar periksa observasi): number of staff at the desk, scan or write steps, repeated steps, queue length at peak, what is visible to people waiting, and what happens in a refusal. Notes record counts and timings, never names.
 
@@ -399,12 +437,14 @@ Hypothesized weaknesses: no check that the copy is already lent, no uniform elig
 
 | Step | Actor | Langkah | English gloss | Exception |
 | --- | --- | --- | --- | --- |
-| 1 | Pustakawan | Pindai tanda anggota | Scan the member's identification | Not found: NOT_FOUND refusal (section 4.2) |
+| 1 | Pustakawan | Pindai tanda anggota; bila tidak dibawa, cari anggota dengan kunci yang ditetapkan sekolah (PAR-I02-09) | Scan the member's identification; if it is not brought, find the member by a key the school designates | Not found: NOT_FOUND refusal (section 4.2); no lookup configured: ask the member to return with the card |
+| 1a | Pustakawan | Pastikan orang di meja sesuai dengan anggota yang tampil, dengan cara yang ditetapkan sekolah | Check that the person at the desk matches the member shown, by a method the school sets | Mismatch: do not lend; refer to the school administrator |
 | 2 | Pustakawan | Pindai kode eksemplar buku | Scan the copy code | Not found: NOT_FOUND refusal |
 | 3 | Pustakawan | Kirim permintaan pinjam | Submit the lending request | Connection lost: SOP-I02-05 |
 | 4 | Sistem | Memeriksa wewenang, sekolah, anggota, eksemplar, dan batas | Checks authority, school, member, copy and limits | Refusal: case A, B |
 | 5 | Sistem | Mencatat pinjaman dan jejak audit dalam satu hasil | Records the loan and audit as one outcome | |
 | 6 | Pustakawan | Sebutkan tanggal kembali dan serahkan buku | States the due date and hands over the book | |
+| 7 | Pustakawan | Selesaikan transaksi agar data anggota hilang dari layar (`REQ-I02-066`) | Finish the transaction so the member data clears from the screen | |
 
 ### 9.3 SOP-I02-03 To-Be: return (Menerima pengembalian)
 
@@ -422,16 +462,19 @@ Hypothesized weaknesses: no check that the copy is already lent, no uniform elig
 | --- | --- | --- | --- |
 | A | Copy already on loan (Eksemplar sedang dipinjam) | Tampilkan alasan; tawarkan eksemplar lain atau lihat katalog. Tidak ada pengecualian. | Show the reason; offer another copy or the catalogue. No override exists. |
 | B | Member ineligible (Anggota tidak layak) | Tampilkan alasan; untuk batas atau keterlambatan, pustakawan boleh mengecualikan dengan alasan tertulis; untuk keanggotaan tidak aktif, rujuk ke admin sekolah. | Show the reason; for limit or overdue, the librarian may override with a written reason; for inactive membership, refer to the administrator. |
-| C | Duplicate scan or retry (Pindaian ganda) | Ulangi permintaan yang sama (sistem memakai kode permintaan yang sama); hasil pertama dikembalikan, tidak ada pinjaman kedua. | Retry the same request (the system reuses the same request code); the first result returns, no second loan. |
-| D | Damaged copy (Buku rusak) | Catat kondisi rusak; buku tidak dapat dipinjam sampai dinyatakan layak. Tidak ada biaya dicatat. | Record damaged; not lendable until fit again. No charge is recorded. |
-| E | Return without active loan (Tidak ada pinjaman aktif) | Tampilkan alasan; periksa apakah buku milik sekolah lain atau salah pindai. | Show the reason; check for another school's book or a mis-scan. |
+| C | Duplicate scan or retry (Pindaian ganda) | Ulangi permintaan yang sama (sistem memakai kode permintaan yang sama); hasil pertama dikembalikan, tidak ada pinjaman kedua. Bila kode hilang (misalnya halaman dimuat ulang), lihat kasus H. | Retry the same request (the system reuses the same request code); the first result returns, no second loan. If the code is lost, for example after a page reload, see case H. |
+| D | Damaged copy (Buku rusak) | Catat kondisi rusak saat pengembalian (`REQ-I02-020`); buku tidak dapat dipinjam sampai dinyatakan layak. Setelah diperbaiki, petugas berwenang memulihkannya dengan kode alasan (`REQ-I02-057`). Tidak ada biaya dicatat. | Record damaged at the return; not lendable until fit again. After repair, authorized staff restore it with a reason code. No charge is recorded. |
+| E | Return without active loan (Tidak ada pinjaman aktif) | Tampilkan alasan; periksa apakah salah pindai; bila pernah dinyatakan hilang, lihat kasus G. | Show the reason; check for a mis-scan; if it was declared lost, see case G. |
 | F | Lost copy (Buku hilang) | Catat hilang; pinjaman ditutup dengan hasil hilang; tindak lanjut di luar sistem. | Record lost; loan closes with a lost outcome; follow-up happens outside the system. |
+| G | Lost copy found (Buku hilang ditemukan) | Jangan proses sebagai pengembalian. Catat sebagai ditemukan (`REQ-I02-058`); pinjaman lama tetap tertutup; buku dipinjamkan lagi hanya setelah dipulihkan dengan kode alasan (`REQ-I02-057`). | Do not process it as a return. Record it as found; the old loan stays closed; it is lent again only after restoration with a reason code. |
+| H | Retry after the request code was lost (Kode permintaan hilang) | Ajukan permintaan pinjam yang sama untuk anggota yang sama. Bila sistem menyatakan buku sudah dipinjam anggota ini (`RSN-I02-15`), pinjaman pertama sudah tercatat; jangan ulangi. Bila tidak, periksa pinjaman aktif anggota (`REQ-I02-065`) sebelum membuat permintaan baru. | Submit the same lending request for the same member. If the system says the copy is already on loan to this member, the first loan was recorded; do not repeat. Otherwise check the member's active loans before a new request. |
 
 ### 9.5 SOP-I02-05 To-Be: outage (Gangguan koneksi)
 
 | Step | Actor | Langkah | English gloss |
 | --- | --- | --- | --- |
-| 1 | Pustakawan | Jika hasil permintaan tidak pasti, jangan menganggap berhasil; tekan "Coba lagi" setelah koneksi pulih (sistem memakai kode permintaan yang sama). | If the outcome is unknown, do not assume success; press "Try again" once the connection returns (the system reuses the same request code). |
+| 1 | Pustakawan | Jika hasil permintaan tidak pasti, jangan menganggap berhasil; tekan "Coba lagi" setelah koneksi pulih (sistem memakai kode permintaan yang sama; kode itu bukan data anggota dan boleh disimpan untuk percobaan ulang). | If the outcome is unknown, do not assume success; press "Try again" once the connection returns (the system reuses the same request code; the code is not member data and may be kept for the retry). |
+| 1a | Pustakawan | Jika sesi berakhir, masuk kembali dan periksa apakah permintaan terakhir sudah tercatat sebelum mengulang (kasus H bila kode hilang). | If the session ended, sign in again and check whether the last request was recorded before repeating it (case H if the code is lost). |
 | 2 | Pustakawan | Jika koneksi mati lama, catat di buku darurat: kode eksemplar, kode anggota, tanggal, jam. | If the outage is long, note copy code, member code, date and time in an emergency logbook. |
 | 3 | Pustakawan | Setelah pulih, masukkan sebagai entri susulan dengan tanggal sebenarnya dan alasan (`REQ-I02-028`). | After recovery, enter it as a late entry with the actual date and a reason. |
 | 4 | Admin sekolah | Tinjau entri susulan dan musnahkan buku darurat sesuai aturan sekolah. | Review late entries and dispose of the emergency logbook under school rules. |
@@ -442,10 +485,11 @@ The emergency logbook holds member data on paper, so its storage and disposal ne
 
 | Step | Actor | Langkah | English gloss |
 | --- | --- | --- | --- |
-| 1 | Pustakawan | Buka daftar pinjaman terlambat sekolah sendiri | Open the school's overdue list |
-| 2 | Pustakawan | Hubungi peminjam secara langsung dan sopan; jangan umumkan di depan umum | Contact the borrower directly and politely; never announce it publicly |
-| 3 | Pustakawan | Terima pengembalian (SOP-I02-03) atau catat hilang (case F) | Accept the return or record lost |
-| 4 | Admin sekolah | Tinjau keterlambatan berulang sebagai masalah layanan, bukan hukuman | Review repeated lateness as a service issue, not a punishment |
+| 1 | Pustakawan | Pastikan layar tidak terlihat oleh orang yang menunggu atau orang lain | Make sure the screen cannot be seen by people waiting or others |
+| 2 | Pustakawan | Buka daftar pinjaman terlambat sekolah sendiri | Open the school's overdue list |
+| 3 | Pustakawan | Hubungi peminjam secara langsung dan sopan; jangan umumkan di depan umum | Contact the borrower directly and politely; never announce it publicly |
+| 4 | Pustakawan | Terima pengembalian (SOP-I02-03) atau catat hilang (case F) | Accept the return or record lost |
+| 5 | Admin sekolah | Tinjau keterlambatan berulang sebagai masalah layanan, bukan hukuman | Review repeated lateness as a service issue, not a punishment |
 
 ## 10. Process models
 
@@ -577,8 +621,8 @@ Role that can satisfy it: the person with authority over library rules in a part
 | ID | Evidence that would satisfy validation | Status |
 | --- | --- | --- |
 | PV-I02-01 | A named role confirms the single-active-loan rule for a physical copy, and that no override is ever allowed | PENDING |
-| PV-I02-02 | The role confirms or corrects membership eligibility rules and the six policy parameters PAR-I02-01 to 06 | PENDING |
-| PV-I02-03 | The role confirms the exception list (cases A to F) and the outage procedure by walking through `SOP-I02-02` to `SOP-I02-06` | PENDING |
+| PV-I02-02 | The role confirms or corrects membership eligibility rules and the ten policy parameters PAR-I02-01 to 09 and 11, including the coded reason lists; `PAR-I02-10` is for the repository owner | PENDING |
+| PV-I02-03 | The role confirms the exception list (cases A to H) and the outage procedure by walking through `SOP-I02-02` to `SOP-I02-06` | PENDING |
 | PV-I02-04 | The role confirms that fines, payments and automatic sanctions stay out of the first slice | PENDING |
 | PV-I02-05 | The role confirms the OPAC rule: availability only, no member identity, and decides whether due dates may ever be shown | PENDING |
 | PV-I02-06 | A dated record names the role, the document identifier and version reviewed, and the decision for each item, kept in the repository as a decision record without personal data | PENDING |
@@ -599,19 +643,26 @@ Placement: `DEC-006` makes the library a candidate internal AWBMS module admitte
 | OQ-I02-05 | Is late entry (REQ-I02-028) worth its risk (past-dated records)? | 1. Include as Could and review in issue #5. 2. Replace by paper only, no late entry. | Option 2 weakens traceability of outage transactions |
 | OQ-I02-06 | What happens to closed loans of a school that has set no retention period (`REQ-I02-040`)? | 1. Remove the member reference at closing, as the requirement states. 2. Keep a short default period set by the programme owner. | Option 1 is the most private but removes lost-copy follow-up for that school; option 2 needs a decision on the default |
 | OQ-I02-07 | What if an outage lasts longer than the idempotency key lifetime (`REQ-I02-005`)? | 1. Handle through a marked late entry (`REQ-I02-028`). 2. Set the key lifetime longer than the longest planned outage. | Option 1 reuses an existing path; option 2 stores keys longer |
+| OQ-I02-08 | Is lookup of a member without a card wanted, and by which key (`REQ-I02-055`, `UXF-I02-04`)? | 1. Yes, by member number only, recorded. 2. Yes, also by name within the school, recorded. 3. No; the member returns with the card or the administrator helps. | Option 1 limits browsing; option 2 helps small schools but widens browsing risk (`THR-I02-033`); option 3 is most private and slows the desk |
+| OQ-I02-09 | How does staff recover when the request code is lost after a page reload (`REQ-I02-059`, `UXF-I02-06`)? | 1. The system confirms when the active loan is the same member's, as written. 2. Keep the code only in the open page and accept loss on reload. 3. Staff check the member's active loans by hand. | Option 1 is least error-prone but tells the staff member a fact about that member's loan; option 3 adds steps |
+| OQ-I02-10 | Are views of active loans (overdue list, per-member active loans) recorded like loan history (`UXF-I02-08`)? | 1. Record each opening of the overdue list (`REQ-I02-061`); the per-member view (`REQ-I02-065`) is not recorded under this option; the check inside a lending request is part of that request. 2. Record every view of any member's active loans. 3. Record none. | Option 1 gives a trail without a second log of members but leaves per-member browsing untraced; option 2 is stricter and noisier; option 3 leaves all browsing of active loans untraced |
+| OQ-I02-11 | Under `DEC-008` a person who staffs the libraries of two schools has a principal in each school tenant; `DEC-012` and [ADR-0003](../../ADR-0003-SINGLE-GUARDIAN-IDENTITY.md) federate guardians only. Are staff accounts federated or separate (`UXF-I02-12`)? | 1. Federated single login per person, as for guardians, if the owner extends `DEC-012`. 2. Separate accounts per school with desk switching by signing out. 3. Separate accounts plus a written switching and revocation checklist. | Not decided here. Option 1 fits `DEC-012` but needs an owner decision and an AWBMS capability; options 2 and 3 keep tenants isolated but leave two credentials to revoke (`REQ-I02-046`, `THR-I02-035`) |
+| OQ-I02-12 | Which accessibility level applies (`REQ-I02-063`, `PAR-I02-10`, `UXF-I02-10`)? | 1. WCAG 2.2 level AA as the target (candidate; matches the AWCMS patterns as noted in step 4). 2. WCAG 2.1 level AA. 3. No stated level. | The owner and an accessibility reviewer decide; option 3 leaves `REQ-I02-043`, `049` and `063` untestable. The standard was not fetched here (`UNVERIFIED`) |
+| OQ-I02-13 | May damage be recorded outside a return, for example when a copy is found damaged on the shelf or while on loan (`REQ-I02-020`)? | 1. Only at return, as written. 2. Also for a copy not on loan, by authorized staff. 3. Also for a copy on loan, without closing the loan. | Option 1 is simplest but a damaged copy on the shelf stays lendable; options 2 and 3 add a status change that needs audit (`REQ-I02-029`) |
 
 ## 13. Traceability to the pilot definition
 
 | Pilot element (blueprint) | Requirements | Tests |
 | --- | --- | --- |
 | One copy, one active loan | REQ-I02-001, 013 | TST-I02-001, 013 |
-| Member eligibility and scope | REQ-I02-002, 009, 010, 011, 014, 032, 046, 051 | TST-I02-002, 009, 010, 011, 014, 032, 046, 051 |
+| Member eligibility and scope | REQ-I02-002, 009, 010, 011, 014, 032, 046, 051, 055, 056 | TST-I02-002, 009, 010, 011, 014, 032, 046, 051, 055, 056 |
 | Transaction with constraint or lock | REQ-I02-001, 026 | TST-I02-001, 026 |
-| Duplicate retry returns same result | REQ-I02-005, 006, 016, 027, 050 | TST-I02-005, 006, 016, 027, 050 |
-| Return once, exception | REQ-I02-015 to 021 | TST-I02-015 to 021 |
-| Audit | REQ-I02-029 to 031, 044, 054 | TST-I02-029 to 031, 044, 054 |
-| Public OPAC without member identity | REQ-I02-033 to 036 | TST-I02-033 to 036 |
-| Reading privacy | REQ-I02-025, 034, 037 to 041, 044, 045, 047, 048, 052, 053 | TST-I02-025, 034, 037 to 041, 044, 045, 047, 048, 052, 053 |
+| Duplicate retry returns same result | REQ-I02-005, 006, 016, 027, 050, 059, 060 | TST-I02-005, 006, 016, 027, 050, 059, 060 |
+| Return once, exception | REQ-I02-015 to 021, 057, 058 | TST-I02-015 to 021, 057, 058 |
+| Audit | REQ-I02-029 to 031, 044, 054, 061 | TST-I02-029 to 031, 044, 054, 061 |
+| Public OPAC without member identity | REQ-I02-033 to 036, 064 | TST-I02-033 to 036, 064 |
+| Reading privacy | REQ-I02-025, 034, 037 to 041, 044, 045, 047, 048, 052, 053, 062, 065, 066 | TST-I02-025, 034, 037 to 041, 044, 045, 047, 048, 052, 053, 062, 065, 066 |
+| Accessibility (issue #3 non-functional note) | REQ-I02-043, 049, 063 | TST-I02-043, 049, 063 |
 | Reserve if applicable | Deferred (section 4) | n/a |
 
 ## 14. Blocker register
@@ -624,9 +675,10 @@ Placement: `DEC-006` makes the library a candidate internal AWBMS module admitte
 | BLK-I02-04 | Participation of minors needs approval and a guardian consent mechanism | UU 27/2022 Art. 25(2) | Process owner and privacy or legal reviewer | A written decision, or confirmation that minors are not involved | #3, #4 |
 | BLK-I02-05 | Retention periods for loan history, refusal records and audit are not set | Sibling document | Process owner and privacy or legal reviewer | Retention decision per data class | #3, #5, #7 |
 | BLK-I02-06 | Copy identity (I01) and member identity (A03) are not specified by any slice | Blueprint groups A and I | Owners of the readiness maps (issues #8 and #10) | A defined input contract for I02 | #5, #6 |
-| BLK-I02-07 | Policy parameter values are unknown | Section 4.1 | Process owner | Values from the school | #3, #5 |
+| BLK-I02-07 | Policy parameter values and the coded reason lists are unknown | Section 4.1 (`PAR-I02-01` to `11`) | Process owner | Values and lists from the school | #3, #4, #5 |
 | BLK-I02-08 | Connectivity profile and offline policy are undecided | Roadmap: offline is resilience, no dual writer | Operations planning (issue #11) with the process owner | Business impact analysis and decision | #3, #5, #11 |
 | BLK-I02-13 | AWBMS v1 does not include `reporting`, `workflow`, `sync_storage` or `form_drafts` (`BLK-FND-01`) and has no admitted home for school staff screens (ADR-0001 note 2, AWBMS ADR-0013); I02 depends on overdue lists, aggregate counts and a librarian screen surface | MASTER-BLUEPRINT `BLK-FND-01` and group I row; issue #2 `BLK-ADM-04` and `BLK-ADM-13` | AWBMS repository owner | A recorded capability disposition and an admin-surface decision in issue #2 | #4, #5, #6, #7 |
+| BLK-I02-14 | No accessibility level is set and no accessibility reviewer is named | `PAR-I02-10`; `OQ-I02-12`; `UXF-I02-10` | Repository owner with an accessibility reviewer | A set level and a named reviewer | #4, #7 |
 
 ## 15. Acceptance criteria for issue #3 (this document's contribution)
 
@@ -650,12 +702,33 @@ The privacy-side clauses are satisfied, or not, in [I02-THREAT-PRIVACY.md](I02-T
 | DoD: no claim of unexecuted tests or approvals | Drafted; independent review `PENDING` | All `TST-` are `NOT_RUN`; approvals are `PENDING` |
 | DoD: single issue, branch, PR, `Closes #<number>` | Not applicable here | Handled when the pull request is opened; issue #3 must stay open per DEC-003 because human activities remain |
 | Dependency: issue #2 disposed | `BLOCKED` | `BLK-I02-01`; no outcome available at drafting time |
+| Findings of step 4 returned to this step | Drafted; review `PENDING` | Section 17 maps `UXF-I02-01` to `12` to changes; owner and reviewer decisions remain open (`OQ-I02-08` to `12`) |
 
 ## 16. What this document does not claim
 
 It does not claim that any process owner, school, librarian, teacher, student or guardian was consulted or validated anything; that any persona, job, As-Is process or requirement is true or approved; that any test exists or was run; that AWBMS has admitted or can host a library module; that any API, table or screen is defined; that any legal basis, consent route or retention period is approved; that any outcome metric has a value; or that the design is compliant, certified, usable or ready for implementation. It authorizes no product code and does not pass any Gate 9 or Gate 15.
 
+## 17. Changes from step-4 findings
+
+Version v0.3.0 answers the findings `UXF-I02-01` to `12` of the step-4 UX document ([I02-03](I02-UX-PROTOTYPE-UXT.md), section 9; the table restates each finding). Two further gaps from the parallel step-4 review (damage recorded while a copy is on loan; SOP case E naming another school's book) are also handled. Every change is a `CANDIDATE`; none is a decision. No identifier was renumbered. The matching changes in the sibling document are listed in its section 20.
+
+| Finding | Change in this document |
+| --- | --- |
+| UXF-I02-01 | Next step added to `RSN-I02-06` and `RSN-I02-08`; section 4.2 states that every message names one, so `REQ-I02-007` holds |
+| UXF-I02-02 | `RSN-I02-04` now mentions the exception, matching `REQ-I02-012`, `RSN-I02-05` and `SOP-I02-04` case B |
+| UXF-I02-03 | `PAR-I02-07` (override reasons), `PAR-I02-08` (late-entry reasons) and `PAR-I02-11` (restoration and found-copy reasons) defined; `REQ-I02-012` and `REQ-I02-028` cite them; `Q-I02-24`; `BLK-I02-07` widened |
+| UXF-I02-04 | `REQ-I02-055`, `056`, `PAR-I02-09`, `SOP-I02-02` steps 1 and 1a (desk identity check), `Q-I02-25`, `OQ-I02-08`; whether lookup exists stays open |
+| UXF-I02-05 | `REQ-I02-057` (also for a found copy) and `058`, `PAR-I02-11`, `SOP-I02-04` cases D, E and G, `REQ-I02-017` clarified, `RSN-I02-08` points to "found", `Q-I02-26`; damage only at return (`REQ-I02-020`, `OQ-I02-13`); case E matches `RSN-I02-07` |
+| UXF-I02-06 | `REQ-I02-050` and `045` clarified (a request code is not member data and may be kept; member data may not); `REQ-I02-059`, `RSN-I02-15`, `SOP-I02-04` case H, `OQ-I02-09` |
+| UXF-I02-07 | `RSN-I02-11` and `REQ-I02-060`; `SOP-I02-05` step 1a |
+| UXF-I02-08 | "Loan history" defined in section 6.1 as closed loans; `REQ-I02-065` for a member's active loans (unrecorded under `OQ-I02-10` option 1); `REQ-I02-037` and `053` reworded; `REQ-I02-061` records overdue-list openings; `OQ-I02-10` |
+| UXF-I02-09 | `REQ-I02-062` (fields shown) and `066` (cleared when the task ends); `SOP-I02-02` step 7 and `SOP-I02-06` step 1a; sibling trace of `THR-I02-016` updated |
+| UXF-I02-10 | `PAR-I02-10`, `REQ-I02-063` (candidate WCAG 2.2 AA, pending owner and reviewer), `OQ-I02-12`, `BLK-I02-14`; `REQ-I02-043` and `049` now cite `PAR-I02-10` |
+| UXF-I02-11 | `RSN-I02-12` to `14` and `REQ-I02-064` for the public OPAC |
+| UXF-I02-12 | `OQ-I02-11` recorded as an open question; nothing decided; sibling `OQP-I02-07` and `THR-I02-035` |
+
 ## Changelog
 
+- v0.3.0 (2026-12-10): findings of step 4 returned to step 2 (`UXF-I02-01` to `12`): `REQ-I02-055` to `066` and `TST-I02-055` to `066` (`NOT_RUN`); `PAR-I02-07` to `11`; `RSN-I02-04`, `06`, `08` reworded and `RSN-I02-11` to `15` added; `REQ-I02-012`, `017`, `023`, `028`, `037`, `045`, `050`, `053` reworded; loan history defined; `SOP-I02-02`, `04`, `05`, `06` steps and cases G and H; `Q-I02-24` to `26`; `OQ-I02-08` to `13`; `BLK-I02-14`; section 17 added; review fixes F3b-01 to 11 applied.
 - v0.2.0 (2026-12-10): independent review fixes F3-01…F3-26: current pins and `REF-nn`/`DEC-nnn` names; placement per DEC-006; `BLK-I02-13`; compound requirements split; `REQ-I02-049` to `054` and `TST-I02-049` to `054` added; `OQ-I02-06`, `OQ-I02-07`; refusal copy, SOP and diagram wording; American spelling.
 - v0.1.0 (2026-12-09): First candidate discovery plan and PRD for pilot I02 (Document Changeset `I02-01`): personas, scope decision, `REQ-I02-001` to `048`, `TST-I02-001` to `048` (`NOT_RUN`), `MET-I02-01` to `10`, research protocol, `SOP-I02-01` to `06`, `BPM-I02-01` to `03`, process-owner validation `PENDING`, blockers `BLK-I02-01` to `08`.
