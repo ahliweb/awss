@@ -3,6 +3,7 @@
 Version: v0.4.0 | 2026-12-10 | Status: DRAFT, pending independent review | Issue #1
 
 ## Unreleased — proposed v0.4.0 (2026-12-10)
+- Record owner decision DEC-017 (2026-12-16): the orchestrator may merge AWSS documentation PRs after an independent agent review, fixes, the six evidence items in the PR body and all checks `SUCCESS`; extends DEC-002 (decision register v0.5.0).
 - Add the AI output quality and external concept adoption guide (#48), v1.0.0: task-specific evidence-first quality checks, concept-only adoption of Anti-Slop (MIT) and a GPL-3.0 repository with no code copied; changes no runtime, workflow, host or secret.
 - Add the portable CI, integration and load test roadmap (#46), v1.2.0: verified current state (documentation-only repository, no workflow, runner or code; CBT 10,000 concurrent is a hypothesis; all runtime tests `NOT_RUN`) and a scoped DevSecOps and operator-side Ansible plan; changes no workflow, host or secret
 - Record owner decisions DEC-013…DEC-016 (2026-12-10): Gate 9 No-Go for SLC-I02-P0 and SLC-QB-P0 (trackers #7 and #21 closed, gate repeated later), specification issue #44 for the AWQS step-8 contract, OQ-I02-API-01 option 1b (return and lost by copy with expectedLoanId, still not frozen), human examiner before gate decisions; dependent documents aligned.
