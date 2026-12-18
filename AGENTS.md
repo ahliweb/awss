@@ -27,3 +27,9 @@ One issue, one branch, one PR. No direct commits to main after the initial boots
 - v0.3.1 (2026-12-10): `PD-22` paraphrase completed (revisit trigger, source of the "internal" rule); placement decision DEC-006 and the admission documents added to the reading list (changeset `FND-04`).
 - v0.3.0 (2026-12-09): independent review fixes. Checks for AWSS documentation PRs added; Gate 9 distinguished from VG-09; unscoped AWBMS gate sentence and fragments replaced; BLOCKED foundations referenced; decision register added to the reading list; header and changeset added.
 - v0.2.0 (2026-12-08): initial contributor and agent guide, rebaselined to the AWBMS Rust-first direction.
+
+## Bahasa Kode (Inggris AS)
+
+> Standar lintas-portofolio internal pemilik (DL-165, EKS-27; penegakan DL-185).
+
+- **EKS-27 Bahasa kode Inggris AS (DL-165).** Kode, skrip, komentar, dan teks lain di dalam kode (identifier, log, pesan galat teknis, keluaran CLI, nama uji, nama job CI) yang baru ditulis atau diubah WAJIB berbahasa Inggris ejaan Amerika Serikat, **walaupun perintah memakai bahasa lain**. Cakupannya mencakup juga nama berkas dan skrip, subperintah dan flag CLI, nama variabel lingkungan dan berkas state, serta kata kerja protokol; meniru gaya skrip lama berbahasa Indonesia bukan pengecualian. Agent menjawab dan melapor dalam bahasa prompt pengguna. Teks pengguna akhir produk mengikuti i18n produk, dan dokumen di luar kode, pesan commit, PR, serta issue tidak diatur butir ini. Identifier lama TIDAK BOLEH diganti nama di PR yang tujuannya lain, dan kontrak publik (skema basis data, API, event, variabel lingkungan, flag CLI) hanya diganti lewat migrasi kompatibel dan ADR/DL repo ini. Bila repo ini punya aturan bahasa kode lokal yang bertentangan, agent berhenti dan melapor.
